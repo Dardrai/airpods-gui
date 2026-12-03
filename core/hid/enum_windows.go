@@ -30,7 +30,6 @@ const (
 	digcfPresentInterface = 0x12
 	errorNoMoreItems      = windows.Errno(259)
 	hidpStatusSuccess     = 0x110000
-	usagePageVendor       = 0xff31
 	// maxInterfaces only guards against an enumeration that never ends. Reaching it is
 	// an error, because a search that stopped early could miss the dongle.
 	maxInterfaces = 4096

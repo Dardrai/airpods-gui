@@ -17,6 +17,10 @@ const (
 	hidiocGRawUniq = 0x81004808 // HIDIOCGRAWUNIQ(256)
 	hidiocGFeature = 0xC0404807 // HIDIOCGFEATURE(64)
 	hidiocSFeature = 0xC0404806 // HIDIOCSFEATURE(64)
+
+	hidiocGRawDescriptorSize = 0x80044801 // HIDIOCGRDESCSIZE
+	hidiocGRawDescriptor     = 0x90044802 // HIDIOCGRDESC, struct hidraw_report_descriptor
+	hidMaxDescriptorSize     = 4096       // HID_MAX_DESCRIPTOR_SIZE
 )
 
 // ioc is the kernel's _IOC macro; the unit test checks the constants against it.

@@ -18,6 +18,7 @@ import (
 type rawNode interface {
 	info() (vid, pid uint16, err error)
 	uniq() (string, error)
+	descriptor() ([]byte, error)
 	close()
 }
 
@@ -43,7 +44,33 @@ func (n fdNode) uniq() (string, error) {
 	return strings.ToValidUTF8(string(value), "�"), nil
 }
 
+func (n fdNode) descriptor() ([]byte, error) {
+	var size int32
+	if _, err := ioctl(int(n), hidiocGRawDescriptorSize, unsafe.Pointer(&size)); err != nil {
+		return nil, err
+	}
+	var raw struct {
+		size  uint32
+		value [hidMaxDescriptorSize]byte
+	}
+	raw.size = uint32(min(max(size, 0), hidMaxDescriptorSize))
+	if _, err := ioctl(int(n), hidiocGRawDescriptor, unsafe.Pointer(&raw)); err != nil {
+		return nil, err
+	}
+	return raw.value[:raw.size], nil
+}
+
 func (n fdNode) close() { syscall.Close(int(n)) }
+
+// isControlNode tells whether an open node of the dongle is its control interface rather
+// than the motion interface that head-tracking firmware adds with the same serial.
+func isControlNode(node rawNode) (bool, error) {
+	descriptor, err := node.descriptor()
+	if err != nil {
+		return false, err
+	}
+	return hasControlCollection(descriptor), nil
+}
 
 // selectNodes keeps matching nodes: a node that cannot be opened or queried is
 // skipped silently; the serial is only required to be readable when filtering by it.
@@ -60,6 +87,10 @@ func selectNodes(paths []string, serial string, open func(string) (rawNode, erro
 		}
 		vid, pid, err := node.info()
 		if err != nil || !isProduct(vid, pid) {
+			node.close()
+			continue
+		}
+		if control, err := isControlNode(node); err != nil || !control {
 			node.close()
 			continue
 		}
@@ -102,22 +133,38 @@ func ueventIDs(uevent string) (vid, pid uint16, ok bool) {
 
 // deniedDongle returns the first node that could not be opened but that sysfs, which
 // needs no permission on the node, identifies as the dongle.
-func deniedDongle(denied []string, readUevent func(node string) (string, error)) string {
+func deniedDongle(denied []string, readSysfs sysfsReader) string {
 	for _, path := range denied {
-		uevent, err := readUevent(filepath.Base(path))
+		uevent, err := readSysfs(filepath.Base(path), sysfsUevent)
 		if err != nil {
 			continue
 		}
-		if vid, pid, ok := ueventIDs(uevent); ok && isProduct(vid, pid) {
+		if vid, pid, ok := ueventIDs(uevent); ok && isProduct(vid, pid) && !sysfsIsMotionNode(filepath.Base(path), readSysfs) {
 			return path
 		}
 	}
 	return ""
 }
 
-func readSysfsUevent(node string) (string, error) {
-	data, err := os.ReadFile(filepath.Join("/sys/class/hidraw", node, "device", "uevent"))
+// sysfsReader reads one file of a hidraw node's device directory in sysfs, which needs no
+// permission on the node itself.
+type sysfsReader func(node, file string) (string, error)
+
+const (
+	sysfsUevent           = "uevent"
+	sysfsReportDescriptor = "report_descriptor"
+)
+
+func readSysfs(node, file string) (string, error) {
+	data, err := os.ReadFile(filepath.Join("/sys/class/hidraw", node, "device", file))
 	return string(data), err
+}
+
+// sysfsIsMotionNode tells whether sysfs shows a node of the dongle to be the motion interface.
+// An unreadable descriptor leaves the node counted as the dongle.
+func sysfsIsMotionNode(node string, readSysfs sysfsReader) bool {
+	descriptor, err := readSysfs(node, sysfsReportDescriptor)
+	return err == nil && !hasControlCollection([]byte(descriptor))
 }
 
 // permissionError says what to do about a dongle that may not be opened; errors.Is still finds
@@ -139,10 +186,10 @@ func ueventUniq(uevent string) string {
 // listNodes finds every node of a dongle. Sysfs needs no permission on the node, so it
 // still names a dongle that cannot be opened. A node counts as openable when Open would
 // accept it.
-func listNodes(paths []string, open func(string) (rawNode, error), readUevent func(node string) (string, error)) []Info {
+func listNodes(paths []string, open func(string) (rawNode, error), readSysfs sysfsReader) []Info {
 	var found []Info
 	for _, path := range paths {
-		info, ok := describeNode(path, open, readUevent)
+		info, ok := describeNode(path, open, readSysfs)
 		if ok {
 			found = append(found, info)
 		}
@@ -150,7 +197,7 @@ func listNodes(paths []string, open func(string) (rawNode, error), readUevent fu
 	return found
 }
 
-func describeNode(path string, open func(string) (rawNode, error), readUevent func(node string) (string, error)) (Info, bool) {
+func describeNode(path string, open func(string) (rawNode, error), readSysfs sysfsReader) (Info, bool) {
 	node, openErr := open(path)
 	if openErr == nil {
 		defer node.close()
@@ -159,10 +206,17 @@ func describeNode(path string, open func(string) (rawNode, error), readUevent fu
 			if !isProduct(vid, pid) {
 				return Info{}, false
 			}
-			info := Info{Path: path, PID: pid, Openable: true}
+			control, err := isControlNode(node)
+			if err == nil && !control {
+				return Info{}, false
+			}
+			info := Info{Path: path, PID: pid, Openable: err == nil}
+			if err != nil {
+				info.Err = osError(err)
+			}
 			serial, err := node.uniq()
 			if err != nil {
-				uevent, _ := readUevent(filepath.Base(path))
+				uevent, _ := readSysfs(filepath.Base(path), sysfsUevent)
 				serial = ueventUniq(uevent)
 			}
 			info.Serial = serial
@@ -174,12 +228,12 @@ func describeNode(path string, open func(string) (rawNode, error), readUevent fu
 	} else {
 		openErr = osError(openErr)
 	}
-	uevent, err := readUevent(filepath.Base(path))
+	uevent, err := readSysfs(filepath.Base(path), sysfsUevent)
 	if err != nil {
 		return Info{}, false
 	}
 	vid, pid, ok := ueventIDs(uevent)
-	if !ok || !isProduct(vid, pid) {
+	if !ok || !isProduct(vid, pid) || sysfsIsMotionNode(filepath.Base(path), readSysfs) {
 		return Info{}, false
 	}
 	return Info{Path: path, Serial: ueventUniq(uevent), PID: pid, Err: openErr}, true
@@ -199,27 +253,27 @@ func openFDNode(path string) (rawNode, error) {
 // Enumerate lists every attached dongle without keeping any of them open. No dongle is
 // an empty list, not an error.
 func Enumerate() ([]Info, error) {
-	return enumerateNodes(hidrawNodes, openFDNode, readSysfsUevent)
+	return enumerateNodes(hidrawNodes, openFDNode, readSysfs)
 }
 
-func enumerateNodes(pattern string, open func(string) (rawNode, error), readUevent func(node string) (string, error)) ([]Info, error) {
+func enumerateNodes(pattern string, open func(string) (rawNode, error), readSysfs sysfsReader) ([]Info, error) {
 	paths, err := filepath.Glob(pattern)
 	if err != nil {
 		return nil, err
 	}
-	return listNodes(paths, open, readUevent), nil
+	return listNodes(paths, open, readSysfs), nil
 }
 
 // Open finds exactly one hidraw node of the dongle, optionally by USB serial.
 func Open(serial string) (Device, error) {
-	node, unique, err := openNodes(hidrawNodes, serial, openFDNode, readSysfsUevent)
+	node, unique, err := openNodes(hidrawNodes, serial, openFDNode, readSysfs)
 	if err != nil {
 		return nil, err
 	}
 	return newDevice(int(node.(fdNode)), unique), nil
 }
 
-func openNodes(pattern, serial string, open func(string) (rawNode, error), readUevent func(node string) (string, error)) (rawNode, string, error) {
+func openNodes(pattern, serial string, open func(string) (rawNode, error), readSysfs sysfsReader) (rawNode, string, error) {
 	paths, err := filepath.Glob(pattern)
 	if err != nil {
 		return nil, "", err
@@ -233,7 +287,7 @@ func openNodes(pattern, serial string, open func(string) (rawNode, error), readU
 		return node, err
 	})
 	if err != nil {
-		if found := deniedDongle(denied, readUevent); found != "" {
+		if found := deniedDongle(denied, readSysfs); found != "" {
 			return nil, "", permissionError(found)
 		}
 		return nil, "", err

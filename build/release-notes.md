@@ -1,4 +1,8 @@
-Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.69.
+Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.72.
+
+New in 0.5.1:
+
+- **Fixed on Linux: one dongle with head-tracking firmware (0.1.70 and newer) showed up twice.** That firmware adds a second HID interface for motion data with the same USB serial. The app listed the dongle twice in the dongle picker, said "Several dongles are plugged in", and `airpods` failed with "Expected exactly one matching Pico HID interface". The app also said the firmware could not disconnect, because it never reached the dongle. Only the control interface is now counted. Windows was not affected.
 
 New in 0.5.0:
 

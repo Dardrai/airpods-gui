@@ -20,6 +20,9 @@ var (
 	_ [0]struct{} = [hidiocGRawUniq - 0x81004808]struct{}{}
 	_ [0]struct{} = [hidiocGFeature - 0xC0404807]struct{}{}
 	_ [0]struct{} = [hidiocSFeature - 0xC0404806]struct{}{}
+
+	_ [0]struct{} = [hidiocGRawDescriptorSize - 0x80044801]struct{}{}
+	_ [0]struct{} = [hidiocGRawDescriptor - 0x90044802]struct{}{}
 )
 
 func TestHidiocConstantsMatchIOCMacro(t *testing.T) {
@@ -32,6 +35,8 @@ func TestHidiocConstantsMatchIOCMacro(t *testing.T) {
 		{"HIDIOCGRAWUNIQ(256)", ioc(read, 'H', 0x08, 256), hidiocGRawUniq},
 		{"HIDIOCGFEATURE(64)", ioc(read|write, 'H', 0x07, 64), hidiocGFeature},
 		{"HIDIOCSFEATURE(64)", ioc(read|write, 'H', 0x06, 64), hidiocSFeature},
+		{"HIDIOCGRDESCSIZE", ioc(read, 'H', 0x01, 4), hidiocGRawDescriptorSize},
+		{"HIDIOCGRDESC", ioc(read, 'H', 0x02, 4+hidMaxDescriptorSize), hidiocGRawDescriptor},
 	} {
 		if tc.got != tc.expected {
 			t.Errorf("%s = %#x, want %#x", tc.name, tc.got, tc.expected)
@@ -39,17 +44,26 @@ func TestHidiocConstantsMatchIOCMacro(t *testing.T) {
 	}
 }
 
+// fakeNode is the control interface unless it is given another report descriptor.
 type fakeNode struct {
-	vid, pid uint16
-	infoErr  error
-	serial   string
-	uniqErr  error
-	closed   *int
+	vid, pid      uint16
+	infoErr       error
+	serial        string
+	uniqErr       error
+	report        []byte
+	descriptorErr error
+	closed        *int
 }
 
 func (n fakeNode) info() (uint16, uint16, error) { return n.vid, n.pid, n.infoErr }
 func (n fakeNode) uniq() (string, error)         { return n.serial, n.uniqErr }
-func (n fakeNode) close()                        { *n.closed++ }
+func (n fakeNode) descriptor() ([]byte, error) {
+	if n.report == nil {
+		return controlReportDescriptor, n.descriptorErr
+	}
+	return n.report, n.descriptorErr
+}
+func (n fakeNode) close() { *n.closed++ }
 
 func TestSelectNodes(t *testing.T) {
 	const noMatch = "Expected exactly one matching Pico HID interface (CAFE:4015/4005)"
@@ -65,6 +79,8 @@ func TestSelectNodes(t *testing.T) {
 		{"open failure is skipped", map[string]any{"a": boom, "b": fakeNode{vid: 0xcafe, pid: 0x4015, serial: "S1"}}, "", "S1", 0},
 		{"info failure is skipped", map[string]any{"a": fakeNode{infoErr: boom}, "b": fakeNode{vid: 0xcafe, pid: 0x4005, serial: "S1"}}, "", "S1", 1},
 		{"other product is skipped", map[string]any{"a": fakeNode{vid: 0x1234, pid: 1}, "b": fakeNode{vid: 0xcafe, pid: 0x4005, serial: "S1"}}, "", "S1", 1},
+		{"motion interface is skipped", map[string]any{"a": fakeNode{vid: 0xcafe, pid: 0x4015, serial: "S1"}, "b": fakeNode{vid: 0xcafe, pid: 0x4015, serial: "S1", report: motionReportDescriptor}}, "", "S1", 1},
+		{"descriptor failure is skipped", map[string]any{"a": fakeNode{vid: 0xcafe, pid: 0x4015, descriptorErr: boom}, "b": fakeNode{vid: 0xcafe, pid: 0x4005, serial: "S1"}}, "", "S1", 1},
 		{"two matches fail", map[string]any{"a": fakeNode{vid: 0xcafe, pid: 0x4015}, "b": fakeNode{vid: 0xcafe, pid: 0x4005}}, "", "", 2},
 		{"serial selects", map[string]any{"a": fakeNode{vid: 0xcafe, pid: 0x4015, serial: "S1"}, "b": fakeNode{vid: 0xcafe, pid: 0x4005, serial: "S2"}}, "S2", "S2", 1},
 		{"serial uniq failure is skipped", map[string]any{"a": fakeNode{vid: 0xcafe, pid: 0x4015, uniqErr: boom}}, "S1", "", 1},
@@ -108,15 +124,15 @@ func TestSelectNodes(t *testing.T) {
 
 // noNodes matches nothing, and the seams fail the test if they are ever reached: these
 // tests must not touch a real /dev/hidraw node, whatever is plugged in.
-func noNodes(t *testing.T) (string, func(string) (rawNode, error), func(string) (string, error)) {
+func noNodes(t *testing.T) (string, func(string) (rawNode, error), sysfsReader) {
 	t.Helper()
 	return filepath.Join(t.TempDir(), "hidraw*"),
 		func(path string) (rawNode, error) {
 			t.Errorf("opened %s", path)
 			return nil, os.ErrNotExist
 		},
-		func(node string) (string, error) {
-			t.Errorf("read uevent of %s", node)
+		func(node, file string) (string, error) {
+			t.Errorf("read %s of %s", file, node)
 			return "", os.ErrNotExist
 		}
 }
@@ -139,7 +155,10 @@ func TestOpenNamesADeniedDongle(t *testing.T) {
 	}
 	_, _, err := openNodes(filepath.Join(dir, "hidraw*"), "", func(string) (rawNode, error) {
 		return nil, syscall.EACCES
-	}, func(node string) (string, error) {
+	}, func(node, file string) (string, error) {
+		if file != sysfsUevent {
+			return "", os.ErrNotExist
+		}
 		return "HID_ID=0003:0000CAFE:00004005\n", nil
 	})
 	if err == nil || err.Error() != permissionError(path).Error() || !errors.Is(err, os.ErrPermission) {
@@ -322,14 +341,18 @@ func TestDeniedDongleIsNamedOnlyWhenSysfsSaysItIsTheDongle(t *testing.T) {
 	uevents := map[string]string{
 		"hidraw0": "HID_ID=0003:0000046D:0000C52B\n",
 		"hidraw3": "HID_ID=0003:0000CAFE:00004005\n",
+		"hidraw4": "HID_ID=0003:0000CAFE:00004005\n",
 	}
-	read := func(node string) (string, error) {
-		if text, ok := uevents[node]; ok {
+	read := func(node, file string) (string, error) {
+		if file == sysfsReportDescriptor && node == "hidraw4" {
+			return string(motionReportDescriptor), nil
+		}
+		if text, ok := uevents[node]; ok && file == sysfsUevent {
 			return text, nil
 		}
 		return "", os.ErrNotExist
 	}
-	if got := deniedDongle([]string{"/dev/hidraw0", "/dev/hidraw9", "/dev/hidraw3"}, read); got != "/dev/hidraw3" {
+	if got := deniedDongle([]string{"/dev/hidraw0", "/dev/hidraw4", "/dev/hidraw9", "/dev/hidraw3"}, read); got != "/dev/hidraw3" {
 		t.Errorf("found %q", got)
 	}
 	if got := deniedDongle([]string{"/dev/hidraw0"}, read); got != "" {
@@ -352,11 +375,12 @@ func TestListNodes(t *testing.T) {
 	denied := permissionError("/dev/hidraw1")
 	dongle := "HID_ID=0003:0000CAFE:00004005\nHID_NAME=x\nHID_UNIQ=SYS1\n"
 	for _, tc := range []struct {
-		name    string
-		nodes   map[string]any // fakeNode or error from open
-		uevents map[string]string
-		want    []Info
-		closed  int
+		name        string
+		nodes       map[string]any // fakeNode or error from open
+		uevents     map[string]string
+		descriptors map[string]string
+		want        []Info
+		closed      int
 	}{
 		{name: "none"},
 		{
@@ -370,6 +394,27 @@ func TestListNodes(t *testing.T) {
 				{Path: "/dev/hidraw1", Serial: "S2", PID: 0x4005, Openable: true},
 			},
 			closed: 2,
+		},
+		{
+			name: "the motion interface of head-tracking firmware is left out",
+			nodes: map[string]any{
+				"/dev/hidraw0": fakeNode{vid: 0xcafe, pid: 0x4015, serial: "S1"},
+				"/dev/hidraw1": fakeNode{vid: 0xcafe, pid: 0x4015, serial: "S1", report: motionReportDescriptor},
+			},
+			want:   []Info{{Path: "/dev/hidraw0", Serial: "S1", PID: 0x4015, Openable: true}},
+			closed: 2,
+		},
+		{
+			name:        "a denied motion interface is left out",
+			nodes:       map[string]any{"/dev/hidraw1": os.ErrPermission},
+			uevents:     map[string]string{"hidraw1": dongle},
+			descriptors: map[string]string{"hidraw1": string(motionReportDescriptor)},
+		},
+		{
+			name:   "an unreadable report descriptor is not openable",
+			nodes:  map[string]any{"/dev/hidraw1": fakeNode{vid: 0xcafe, pid: 0x4005, serial: "S1", descriptorErr: syscall.EIO}},
+			want:   []Info{{Path: "/dev/hidraw1", Serial: "S1", PID: 0x4005, Err: osError(syscall.EIO)}},
+			closed: 1,
 		},
 		{
 			name:   "another device is left out and closed",
@@ -423,7 +468,13 @@ func TestListNodes(t *testing.T) {
 					return v, nil
 				}
 				return nil, boom
-			}, func(node string) (string, error) {
+			}, func(node, file string) (string, error) {
+				if file == sysfsReportDescriptor {
+					if text, ok := tc.descriptors[node]; ok {
+						return text, nil
+					}
+					return "", os.ErrNotExist
+				}
 				if text, ok := tc.uevents[node]; ok {
 					return text, nil
 				}
