@@ -1,5 +1,9 @@
 Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.74.
 
+New in 0.7.1:
+
+- **Fixed: the Game Mode toggle could not be found.** It only appeared while the output was already AAC-ELD and playing, so it was almost never there. The Game mode switch in the settings window and the Game mode item in the tray menu are now always shown while the dongle is connected. Turning it on switches the output to AAC-ELD if it is not already, and turns Game Mode on as soon as playback starts, even with the window hidden. The row says what it is waiting for, and turning it off leaves the codec as it is.
+
 New in 0.7.0:
 
 - **Hearing accommodation presets.** `airpods hearing accommodations` reads the current phone and media accommodations and applies one of nine stock tunings (balanced / vocal / brightness, each in slight / moderate / strong) or builds an `audiogram` preset from your hearing profile. Phone and media accommodations can now be turned on or off independently.
