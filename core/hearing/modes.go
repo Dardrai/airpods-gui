@@ -383,6 +383,8 @@ type Modes struct {
 
 	change *ModeChange   // under way, between its steps
 	apply  *ProfileApply // under way, between its steps
+
+	accommodation *AccommodationChange // under way, between its steps
 }
 
 func (m *Modes) bind(status dongle.Status) {
@@ -394,7 +396,7 @@ func (m *Modes) bind(status dongle.Status) {
 		recovery = m.recovery
 	}
 	// Work under way stays known, so nothing else starts. Its next step sees the new connection.
-	*m = Modes{bound: true, generation: status.Generation, peer: status.Peer, recovery: recovery, change: m.change, apply: m.apply}
+	*m = Modes{bound: true, generation: status.Generation, peer: status.Peer, recovery: recovery, change: m.change, apply: m.apply, accommodation: m.accommodation}
 }
 
 // observeSlot applies a kept report. While a slot is fenced only a report with a new
@@ -567,7 +569,7 @@ func (m *Modes) StartRecover(c *dongle.Client) (*ModeChange, error) {
 }
 
 func (m *Modes) requireIdle() error {
-	if m.change != nil || m.apply != nil {
+	if m.change != nil || m.apply != nil || m.accommodation != nil {
 		return refuse("A hearing change is still being confirmed. Wait for it to finish.")
 	}
 	return nil

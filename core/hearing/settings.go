@@ -138,3 +138,22 @@ func editableValue(value []byte, c Characteristic) bool {
 	return c.WriteOpcode != 0 && len(value) == recordSize && value[0] == 2 && value[1] == 2 &&
 		(value[2] == 0x60 || value[2] == 0x64) && value[3] == 0
 }
+
+// Amplification is the mean of the two ears' gains, as the python reference reads it for the
+// hearing profile. Balance is right minus left. Each ear's stored gain stays exact: these are
+// derived views, not stored fields, so Settings stays comparable and nothing is rounded.
+func (s Settings) Amplification() float32 { return (s.LeftAmplification + s.RightAmplification) / 2 }
+
+// Balance is the right ear's gain minus the left's.
+func (s Settings) Balance() float32 { return s.RightAmplification - s.LeftAmplification }
+
+// WithGains sets both ears from a mean gain (-1.5 to 1.5) and a balance (-3 to 3): left is
+// amplification minus half the balance, right plus half. It reports false, changing nothing,
+// when an input is out of range or non-finite, or either ear would leave -1.5 to 1.5.
+func (s Settings) WithGains(amplification, balance float32) (Settings, bool) {
+	if !within(amplification, -1.5, 1.5) || !within(balance, -3, 3) {
+		return s, false
+	}
+	s.LeftAmplification, s.RightAmplification = amplification-balance/2, amplification+balance/2
+	return s, s.Valid()
+}

@@ -108,3 +108,27 @@ func requireCleanTransparency(exchange Exchanger) error {
 	}
 	return nil
 }
+
+// Amplification is the lower of the two ears' gains, the base a balance is added to, as the
+// python reference tool reads Custom Transparency. Balance is right minus left. Both are
+// derived views of the stored per-ear gains.
+func (s TransparencySettings) Amplification() float32 {
+	return min(s.LeftAmplification, s.RightAmplification)
+}
+
+// Balance is the right ear's gain minus the left's.
+func (s TransparencySettings) Balance() float32 { return s.RightAmplification - s.LeftAmplification }
+
+// WithGains sets both ears from a base gain and a balance (-3 to 3) the way the python
+// reference does: a negative balance raises the left ear above the base, a positive one
+// raises the right, and each ear is clamped to -1 to 2. It reports false, changing nothing,
+// when an input is non-finite or out of range, with the base held to -1 to 2.
+func (s TransparencySettings) WithGains(amplification, balance float32) (TransparencySettings, bool) {
+	if !within(amplification, -1, 2) || !within(balance, -3, 3) {
+		return s, false
+	}
+	clamp := func(v float32) float32 { return max(-1, min(2, v)) }
+	s.LeftAmplification = clamp(amplification - min(balance, 0))
+	s.RightAmplification = clamp(amplification + max(balance, 0))
+	return s, s.Valid()
+}
