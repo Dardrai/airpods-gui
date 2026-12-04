@@ -31,6 +31,11 @@ if [[ " ${user_args[*]} " == *" --userns=keep-id "* ]]; then
   host_id=0:0
 fi
 
+# Optional read-only bind mounts and -e env pairs added to a single run() (used so the spec
+# drift guard can see the sibling firmware protocol file inside the container).
+extra_mounts=()
+extra_env=()
+
 # Where the Go caches come from. Host directories can be saved and restored by CI.
 cache_dir=${AIRPODS_CACHE_DIR:-}
 if [ -n "$cache_dir" ]; then
@@ -55,7 +60,7 @@ go_check='go version; [ "$(go env GOVERSION)" = "$GOTOOLCHAIN" ] || { echo "want
 run() { # image-os cc-target-flags script
   local os=$1 target_flags=$2 script=$3
   "$engine" run --rm -i \
-    "${cache_mounts[@]}" -v "$root":/src -w /src \
+    "${cache_mounts[@]}" ${extra_mounts[@]+"${extra_mounts[@]}"} ${extra_env[@]+"${extra_env[@]}"} -v "$root":/src -w /src \
     -e GOMODCACHE=/gomod -e GOCACHE=/gocache -e ZIG_GLOBAL_CACHE_DIR=/gocache/zig \
     -e GOTOOLCHAIN="$go_toolchain" -e GOFLAGS="-buildvcs=false -modcacherw" -e CGO_ENABLED=1 -e GOARCH=amd64 -e GOOS="$os" \
     -e CC="zig cc $target_flags" -e CXX="zig c++ $target_flags" \
@@ -71,6 +76,16 @@ linux_flags='-target x86_64-linux-gnu.2.31 -isystem /usr/include -L/usr/lib/x86_
 windows_flags='-target x86_64-windows-gnu -Wdeprecated-non-prototype -Wl,--subsystem,windows'
 
 do_test() {
+  # Let the spec drift guard (core/dongle/spec_drift_test.go) see the sibling firmware
+  # protocol file; without it the test skips. Absent sibling repo -> it still skips, no failure.
+  local spec="$root/../airpods-dongle/protocol/dongle-protocol.json"
+  if [ -f "$spec" ]; then
+    spec=$(cd "$(dirname "$spec")" && pwd)/$(basename "$spec")
+    extra_mounts=(-v "$spec":/spec/dongle-protocol.json:ro)
+    extra_env=(-e AIRPODS_DONGLE_PROTOCOL_JSON=/spec/dongle-protocol.json)
+  else
+    echo "spec drift guard: $spec not found; the drift test will skip" >&2
+  fi
   run linux "$linux_flags" '
     unformatted=$(gofmt -l cmd internal core)
     if [ -n "$unformatted" ]; then echo "gofmt: $unformatted"; exit 1; fi
