@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/Dardrai/airpods-gui/core/dongle"
+	"github.com/Dardrai/airpods-gui/core/hearing"
 	"github.com/Dardrai/airpods-gui/internal/argparse"
 	"github.com/Dardrai/airpods-gui/internal/cliutil"
 )
@@ -68,7 +69,7 @@ func buildParser() *argparse.Parser {
 	onOff := func() *argparse.Action {
 		return &argparse.Action{Kind: argparse.Store, Dest: "state", Required: true, Choices: []string{"on", "off"}}
 	}
-	hearingGroup := sub("hearing", &argparse.Action{Kind: argparse.SubParsers, Dest: "subcommand", Required: true, Choices: []string{"status", "aid", "media-assist", "recover", "profile"}})
+	hearingGroup := sub("hearing", &argparse.Action{Kind: argparse.SubParsers, Dest: "subcommand", Required: true, Choices: []string{"status", "aid", "media-assist", "recover", "profile", "accommodations"}})
 	hearingGroup.Parsers = map[string]*argparse.Parser{
 		"status":       sub("hearing status"),
 		"aid":          sub("hearing aid", onOff(), yes()),
@@ -87,6 +88,17 @@ func buildParser() *argparse.Parser {
 			yes()),
 	}
 	hearingGroup.Parsers["profile"] = profileGroup
+	accommodationsGroup := sub("hearing accommodations", &argparse.Action{Kind: argparse.SubParsers, Dest: "action", Required: true, Choices: []string{"show", "set"}})
+	accommodationsGroup.Parsers = map[string]*argparse.Parser{
+		"show": sub("hearing accommodations show"),
+		"set": sub("hearing accommodations set",
+			&argparse.Action{Kind: argparse.Store, Dest: "phone", Flags: []string{"--phone"}, Choices: []string{"on", "off"}},
+			&argparse.Action{Kind: argparse.Store, Dest: "media", Flags: []string{"--media"}, Choices: []string{"on", "off"}},
+			&argparse.Action{Kind: argparse.Store, Dest: "headphone", Flags: []string{"--headphone"}, Choices: []string{"on", "off"}},
+			&argparse.Action{Kind: argparse.Store, Dest: "preset", Flags: []string{"--preset"}, Choices: append(slices.Clone(hearing.PresetNames[:]), hearing.PresetAudiogram)},
+			yes()),
+	}
+	hearingGroup.Parsers["accommodations"] = accommodationsGroup
 	hardwareGroup := sub("hardware", &argparse.Action{Kind: argparse.SubParsers, Dest: "subcommand", Required: true, Choices: []string{"status", "data", "check"}})
 	hardwareGroup.Parsers = map[string]*argparse.Parser{
 		"status": sub("hardware status"),
@@ -105,7 +117,7 @@ func buildParser() *argparse.Parser {
 		"set": leaf("experimental transparency set",
 			&argparse.Action{Kind: argparse.Store, Dest: "enabled", Flags: []string{"--enabled"}, Choices: []string{"on", "off"}},
 			&argparse.Action{Kind: argparse.Store, Dest: "ear", Flags: []string{"--ear"}, Choices: []string{"left", "right", "both"}},
-			option("amplification", "--amplification"), option("tone", "--tone"), option("noise-reduction", "--noise-reduction"),
+			option("amplification", "--amplification"), option("balance", "--balance"), option("tone", "--tone"), option("noise-reduction", "--noise-reduction"),
 			&argparse.Action{Kind: argparse.Store, Dest: "boost", Flags: []string{"--conversation-boost"}, Choices: []string{"on", "off"}}),
 	}
 	loud := sub("experimental loud-sound-reduction", &argparse.Action{Kind: argparse.SubParsers, Dest: "action", Required: true, Choices: []string{"get", "set"}})

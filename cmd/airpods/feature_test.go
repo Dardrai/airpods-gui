@@ -552,7 +552,7 @@ func TestBashCompletion(t *testing.T) {
 		{[]string{"audio", "set", "--codec", "aac", "--bitrate", "25"}, "256000"},
 		{[]string{"audio", "set", "--variable", "o"}, "on off"},
 		{[]string{"game", ""}, "on off"},
-		{[]string{"hearing", ""}, "status aid media-assist recover profile"},
+		{[]string{"hearing", ""}, "status aid media-assist recover profile accommodations"},
 		{[]string{"hearing", "profile", ""}, "show apply"},
 		{[]string{"hearing", "profile", "apply", "--conv"}, "--conversation-boost"},
 		{[]string{"hearing", "profile", "apply", "--tone", ""}, ""},

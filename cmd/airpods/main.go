@@ -341,7 +341,7 @@ func jsonAllowed(command string, ns argparse.Namespace) bool {
 	action, _ := ns.String("action")
 	switch command {
 	case "hearing":
-		return subcommand == "status" || (subcommand == "profile" && action == "show")
+		return subcommand == "status" || ((subcommand == "profile" || subcommand == "accommodations") && action == "show")
 	case "hardware":
 		return subcommand == "status" || subcommand == "data"
 	case "experimental":

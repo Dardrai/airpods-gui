@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Dardrai/airpods-gui/core/dongle"
+	"github.com/Dardrai/airpods-gui/core/hearing"
 )
 
 var completionShells = []string{"bash", "zsh", "fish", "powershell"}
@@ -44,7 +45,8 @@ func buildCompletionTable() completionTable {
 			{"set", names},
 			{"audio", []string{"set"}},
 			{"game", []string{"on", "off"}},
-			{"hearing", []string{"status", "aid", "media-assist", "recover", "profile"}},
+			{"hearing", []string{"status", "aid", "media-assist", "recover", "profile", "accommodations"}},
+			{"hearing accommodations", []string{"show", "set"}},
 			{"hearing profile", []string{"show", "apply"}},
 			{"hearing aid", []string{"on", "off"}},
 			{"experimental", []string{"transparency", "loud-sound-reduction", "eq", "rename"}},
@@ -69,7 +71,7 @@ func buildCompletionTable() completionTable {
 			{"hearing recover", []string{"-h", "--help", "--off"}},
 			{"experimental", []string{"-h", "--help", "--experimental"}},
 			{"experimental transparency show", []string{"-h", "--help", "--experimental"}},
-			{"experimental transparency set", []string{"-h", "--help", "--experimental", "--enabled", "--ear", "--amplification", "--tone", "--noise-reduction", "--conversation-boost"}},
+			{"experimental transparency set", []string{"-h", "--help", "--experimental", "--enabled", "--ear", "--amplification", "--balance", "--tone", "--noise-reduction", "--conversation-boost"}},
 			{"experimental loud-sound-reduction get", []string{"-h", "--help", "--experimental"}},
 			{"experimental loud-sound-reduction set", []string{"-h", "--help", "--experimental"}},
 			{"experimental eq show", []string{"-h", "--help", "--experimental"}},
@@ -77,6 +79,7 @@ func buildCompletionTable() completionTable {
 			{"experimental rename", []string{"-h", "--help", "--experimental"}},
 			{"hardware check", []string{"-h", "--help", "--buds-in-case"}},
 			{"diag", []string{"-h", "--help", "--version", "--seconds", "--serial", "--output", "--legacy", "--inspect", "--phone", "--radio", "--volume", "--pause-ble-scan", "--no-trace", "--replace"}},
+			{"hearing accommodations set", []string{"-h", "--help", "--phone", "--media", "--headphone", "--preset", "--yes"}},
 			{"hearing profile apply", []string{"-h", "--help", "--file", "--left", "--right", "--amplification", "--balance", "--tone", "--conversation-boost", "--yes"}},
 		},
 		flagValues: []completionRule{
@@ -85,10 +88,14 @@ func buildCompletionTable() completionTable {
 			{"--variable", []string{"on", "off"}},
 			{"--off", []string{"hearing-aid", "media-assist"}},
 			{"--enabled", []string{"on", "off"}},
+			{"--phone", []string{"on", "off"}},
+			{"--media", []string{"on", "off"}},
+			{"--headphone", []string{"on", "off"}},
+			{"--preset", append(slices.Clone(hearing.PresetNames[:]), hearing.PresetAudiogram)},
 			{"--ear", []string{"left", "right", "both"}},
 			{"--conversation-boost", []string{"on", "off"}},
 		},
-		allFlags: []string{"--serial", "--codec", "--bitrate", "--variable", "--seconds", "--off", "--file", "--left", "--right", "--amplification", "--balance", "--tone", "--conversation-boost", "--enabled", "--ear", "--noise-reduction", "--low", "--mid", "--high", "--output"},
+		allFlags: []string{"--serial", "--codec", "--bitrate", "--variable", "--seconds", "--off", "--file", "--left", "--right", "--amplification", "--balance", "--tone", "--conversation-boost", "--enabled", "--ear", "--phone", "--media", "--headphone", "--preset", "--noise-reduction", "--low", "--mid", "--high", "--output"},
 	}
 	for _, setting := range allSettings() {
 		if words := settingValueWords(setting); len(words) > 0 {

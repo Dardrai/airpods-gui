@@ -92,6 +92,16 @@ func scenario(t *testing.T, name string) (sim.Config, *sim.HearingAirPods) {
 			deliver(pdu)
 		}
 		return cfg, airpods
+	case "legacy-pme", "legacy-pme-short":
+		// Accommodations are editable only with the record's enrollment byte at 2 (or 0).
+		cfg, airpods := pair(pro3Number, pro3Firmware)
+		record := sim.PMERecord()
+		record[9] = 2
+		airpods.Slots[4] = sim.CachedReport{Age: 1000, Revision: 1, Packet: record}
+		if name == "legacy-pme-short" {
+			airpods.Server.Find(sim.UUIDTransparency).Value = sim.ShortTransparencyRecord(false)
+		}
+		return cfg, airpods
 	case "profile-read-only":
 		cfg, airpods := pair(pro3Number, pro3Firmware)
 		airpods.Server.Find(sim.UUIDHearing).Props = 0x02

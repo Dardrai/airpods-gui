@@ -81,6 +81,11 @@ General:
       afterwards
 - [ ] `airpods hearing profile apply --amplification VALUE`: the gains that `profile show` prints afterwards match the
       request, each ear within -1.5 to 1.5
+- [ ] `airpods hearing accommodations show`, then `set --phone on`, `set --media on`, `set --preset vocal-moderate` and
+      `set --preset audiogram` with Hearing Aid and Media Assist off: each is `confirmed by the AirPods`, `show` agrees, and
+      the sound changes. Restore the old state afterwards. With Hearing Aid on, they must refuse
+- [ ] `airpods experimental --experimental transparency set --amplification 0.5 --balance 1`: `transparency show` prints
+      left 0.5, right 1.5, balance 1
 - [ ] `airpods hardware status`, `airpods hardware data`
 - [ ] `airpods hardware check` on a Pro 3 with firmware 9A348, and Ctrl-C during another one: exit `130`
 - [ ] Each `airpods experimental --experimental` command: note whether it works through the dongle at all

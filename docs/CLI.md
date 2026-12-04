@@ -811,6 +811,24 @@ the dongle. If nothing differs, it says `already stored; no write sent`.
 It needs hearing assistance set up on the AirPods, and their Hearing Aid report. Hearing Aid may be on or off, and applying
 leaves it as it is: it never turns a mode on or off. If the modes change around the write, the result is exit `3`.
 
+#### hearing accommodations
+
+```
+airpods hearing accommodations show
+airpods hearing accommodations set [--phone {on,off}] [--media {on,off}] [--headphone {on,off}] [--preset PRESET] [--yes]
+```
+
+Headphone Accommodations are the phone and media flags and the curves in the AirPods' media assist record. `show` reads
+them (`--json` prints `phone`, `media` and `preset`). `set` writes the phone flag, the media flag, both with `--headphone`,
+or a preset, and reads the AirPods' next report back. A preset is one of `balanced-slight`, `balanced-moderate`,
+`balanced-strong`, `vocal-slight`, `vocal-moderate`, `vocal-strong`, `brightness-slight`, `brightness-moderate`,
+`brightness-strong`, or `audiogram`, which is built from the saved audiogram. `--preset` cannot be combined with the flags.
+A preset also writes the same curves into Custom Transparency, which must read back exactly. Turning a flag on or applying a
+preset warns and asks, unless `--yes` is given.
+
+They are edited only while Hearing Aid and Media Assist are reported off, and refuse otherwise, before anything is sent.
+Presets need the 104 byte Custom Transparency record. Sent but not confirmed is exit `3`.
+
 ### hardware
 
 > **Warning:** these are results from the AirPods' own self-check. They are not a medical or repair diagnosis. **None of this
@@ -896,7 +914,7 @@ the dongle. With it, a one-line warning goes to stderr. Each one is sent once.
 ```text
 airpods experimental --experimental transparency show
 airpods experimental --experimental transparency set [--enabled {on,off}] [--ear {left,right,both}] [--amplification A]
-                                                     [--tone T] [--noise-reduction N] [--conversation-boost {on,off}]
+                                                     [--balance B] [--tone T] [--noise-reduction N] [--conversation-boost {on,off}]
 airpods experimental --experimental loud-sound-reduction get
 airpods experimental --experimental loud-sound-reduction set {on,off}
 airpods experimental --experimental eq show
@@ -904,8 +922,8 @@ airpods experimental --experimental eq set [--enabled {on,off}] [--low L] [--mid
 airpods experimental --experimental rename NAME
 ```
 
-`transparency set` changes only what you give, for the ear in `--ear`, by default both. Amplification is -1 to 2, tone -1 to
-1, and noise reduction 0 to 1. The AirPods keep the record in 104 bytes, or in 100 without Own Voice; both are read and
+`transparency set` changes only what you give, for the ear in `--ear`, by default both. Amplification is -1 to 2, balance (right
+minus left, both ears only, the lower ear as the base) -3 to 3, tone -1 to 1, and noise reduction 0 to 1. The AirPods keep the record in 104 bytes, or in 100 without Own Voice; both are read and
 written back in the length they came in. On AirPods with hearing assistance, any change other than turning it off is refused,
 before anything is sent, unless Hearing Aid and Media Assist are both reported off.
 

@@ -277,6 +277,11 @@ func hearingJob(ctx jobContext) (jobFunc, *argparse.Exit) {
 		return modeSet(ctx, hearing.HearingAid)
 	case "media-assist":
 		return modeSet(ctx, hearing.MediaAssist)
+	case "accommodations":
+		if action, _ := ctx.ns.String("action"); action == "show" {
+			return accommodationsShowJob(ctx)
+		}
+		return accommodationsSetJob(ctx)
 	case "profile":
 		if action, _ := ctx.ns.String("action"); action == "show" {
 			return profileShowJob(ctx)

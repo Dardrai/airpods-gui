@@ -57,11 +57,13 @@ type jsonTransparency struct {
 	RightConversationBoost     bool    `json:"right_conversation_boost"`
 	LeftAmbientNoiseReduction  float32 `json:"left_ambient_noise_reduction"`
 	RightAmbientNoiseReduction float32 `json:"right_ambient_noise_reduction"`
+	Balance                    float32 `json:"balance"`
 }
 
 func printTransparency(ctx jobContext, s hearing.TransparencySettings) {
 	fmt.Fprintln(ctx.stdout, "Custom Transparency: "+onOffWord(s.Enabled))
 	fmt.Fprintf(ctx.stdout, "Amplification: left %s, right %s\n", number(s.LeftAmplification), number(s.RightAmplification))
+	fmt.Fprintf(ctx.stdout, "Balance: %s\n", number(s.Balance()))
 	fmt.Fprintf(ctx.stdout, "Tone: left %s, right %s\n", number(s.LeftTone), number(s.RightTone))
 	fmt.Fprintf(ctx.stdout, "Ambient noise reduction: left %s, right %s\n", number(s.LeftAmbientNoiseReduction), number(s.RightAmbientNoiseReduction))
 	fmt.Fprintf(ctx.stdout, "Conversation Boost: left %s, right %s\n", onOffWord(s.LeftConversationBoost), onOffWord(s.RightConversationBoost))
@@ -78,7 +80,7 @@ func transparencyShow(ctx jobContext) jobFunc {
 			return writeJSON(ctx.stdout, jsonTransparency{
 				jsonSchema, settings.Enabled, settings.LeftAmplification, settings.RightAmplification,
 				settings.LeftTone, settings.RightTone, settings.LeftConversationBoost, settings.RightConversationBoost,
-				settings.LeftAmbientNoiseReduction, settings.RightAmbientNoiseReduction,
+				settings.LeftAmbientNoiseReduction, settings.RightAmbientNoiseReduction, settings.Balance(),
 			})
 		}
 		printTransparency(ctx, settings)
@@ -90,6 +92,7 @@ func transparencyShow(ctx jobContext) jobFunc {
 type transparencyChange struct {
 	enabled, boost                 *bool
 	amplification, tone, reduction *float32
+	balance                        *float32
 	left, right                    bool
 }
 
@@ -108,6 +111,10 @@ func (c transparencyChange) apply(s hearing.TransparencySettings) hearing.Transp
 	floats(c.amplification, &s.LeftAmplification, &s.RightAmplification)
 	floats(c.tone, &s.LeftTone, &s.RightTone)
 	floats(c.reduction, &s.LeftAmbientNoiseReduction, &s.RightAmbientNoiseReduction)
+	if c.balance != nil {
+		// Both ears, from the lower ear as the base, the way the python reference sets it.
+		s, _ = s.WithGains(s.Amplification(), *c.balance)
+	}
 	if c.boost != nil && c.left {
 		s.LeftConversationBoost = *c.boost
 	}
@@ -144,13 +151,17 @@ func parseTransparencyChange(ns argparse.Namespace) (transparencyChange, error) 
 		return &narrow
 	}
 	change.amplification = number("amplification", -1, 2)
+	change.balance = number("balance", -3, 3)
 	change.tone = number("tone", -1, 1)
 	change.reduction = number("noise-reduction", 0, 1)
+	if change.balance != nil && ear != "" && ear != "both" {
+		problems = append(problems, errors.New("--balance sets both ears, so it cannot be used with --ear left or --ear right"))
+	}
 	if err := errors.Join(problems...); err != nil {
 		return change, err
 	}
-	if change.enabled == nil && change.boost == nil && change.amplification == nil && change.tone == nil && change.reduction == nil {
-		return change, errors.New("nothing to set: give at least one of --enabled, --amplification, --tone, --noise-reduction and --conversation-boost")
+	if change.enabled == nil && change.boost == nil && change.amplification == nil && change.balance == nil && change.tone == nil && change.reduction == nil {
+		return change, errors.New("nothing to set: give at least one of --enabled, --amplification, --balance, --tone, --noise-reduction and --conversation-boost")
 	}
 	return change, nil
 }
