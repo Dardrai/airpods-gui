@@ -30,7 +30,7 @@ func diagParser() *argparse.Parser {
 			// The same Dest as the flag before the subcommand: given here, it replaces that one.
 			{Kind: argparse.Store, Dest: "serial", Flags: []string{"--serial"}},
 			{Kind: argparse.Store, Dest: "output", Flags: []string{"--output"}},
-			flag("legacy"), flag("inspect"), flag("phone"), flag("radio"),
+			flag("legacy"), flag("inspect"), flag("phone"), flag("radio"), flag("volume"), flag("pause-ble-scan"),
 			{Kind: argparse.StoreTrue, Dest: "no_trace", Flags: []string{"--no-trace"}},
 			flag("replace"),
 		},
@@ -43,6 +43,7 @@ func runDiag(cli *argparse.Parser, ns argparse.Namespace, stdout, stderr io.Writ
 	seconds := ns["seconds"].(int)
 	legacy, inspect, phone, radio := ns.Bool("legacy"), ns.Bool("inspect"), ns.Bool("phone"), ns.Bool("radio")
 	noTrace, replace := ns.Bool("no_trace"), ns.Bool("replace")
+	volume, pauseScan := ns.Bool("volume"), ns.Bool("pause-ble-scan")
 	path, toFile := ns.String("output")
 	toFile = toFile && path != ""
 	switch {
@@ -52,6 +53,10 @@ func runDiag(cli *argparse.Parser, ns argparse.Namespace, stdout, stderr io.Writ
 		return finish(cli.Error("--legacy cannot be combined with --inspect or --phone"))
 	case radio && (legacy || inspect || phone || noTrace):
 		return finish(cli.Error("--radio is a separate lightweight capture"))
+	case radio && (volume || pauseScan):
+		return finish(cli.Error("--radio is a separate lightweight capture"))
+	case legacy && volume:
+		return finish(cli.Error("--legacy cannot be combined with --volume"))
 	case replace && !toFile:
 		return finish(cli.Error("--replace needs --output"))
 	}
@@ -82,8 +87,8 @@ func runDiag(cli *argparse.Parser, ns argparse.Namespace, stdout, stderr io.Writ
 	}
 	client := dongle.NewClient(device)
 	client.SetClock(env.clock)
-	opts := dongle.SampleOptions{Trace: !legacy && !noTrace, Inspect: inspect, Phone: phone, Radio: radio}
-	switch err := capture(client, env.clock, seconds, opts, output, stderr, stop); {
+	opts := dongle.SampleOptions{Trace: !legacy && !noTrace, Inspect: inspect, Phone: phone, Radio: radio, Volume: volume}
+	switch err := capture(client, env.clock, seconds, opts, pauseScan, output, stderr, stop); {
 	case err == nil:
 		return 0
 	case errors.Is(err, cliutil.ErrInterrupted), cliutil.IsClosedPipe(err):

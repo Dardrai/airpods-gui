@@ -44,18 +44,36 @@ func mayHaveStarted(err error) bool {
 	return true
 }
 
-func capture(client *dongle.Client, clock dongle.Clock, seconds int, opts dongle.SampleOptions, output, stderr io.Writer, stop <-chan struct{}) (err error) {
+// capture samples for the given seconds. With pauseScan the dongle's BLE scan is paused for the
+// capture and resumed on every way out.
+func capture(client *dongle.Client, clock dongle.Clock, seconds int, opts dongle.SampleOptions, pauseScan bool, output, stderr io.Writer, stop <-chan struct{}) (err error) {
+	scanPaused := false
+	defer func() {
+		if !scanPaused {
+			return
+		}
+		if resumeErr := client.SetBleScan(true); resumeErr != nil {
+			fmt.Fprintln(stderr, "BLE scan resume failed: "+resumeErr.Error())
+		}
+	}()
+	if pauseScan {
+		if err := client.SetBleScan(false); err != nil {
+			scanPaused = mayHaveStarted(err)
+			return err
+		}
+		scanPaused = true
+	}
 	inspecting := false
 	defer func() {
 		if !inspecting {
 			return
 		}
-		if _, stopErr := client.Transaction([]byte{14, 0}); stopErr != nil {
+		if stopErr := client.SetInspection(false); stopErr != nil {
 			fmt.Fprintln(stderr, "Inspection stop failed; firmware expires it after 120 seconds: "+stopErr.Error())
 		}
 	}()
 	if opts.Inspect {
-		if _, err := client.Transaction([]byte{14, 1}); err != nil {
+		if err := client.SetInspection(true); err != nil {
 			inspecting = mayHaveStarted(err)
 			return err
 		}
@@ -75,7 +93,7 @@ func capture(client *dongle.Client, clock dongle.Clock, seconds int, opts dongle
 		}
 		started := clock.Now()
 		if inspecting && started.Sub(renewed) >= 10*time.Second {
-			if _, err := client.Transaction([]byte{14, 1}); err != nil {
+			if err := client.SetInspection(true); err != nil {
 				return err
 			}
 			renewed = started

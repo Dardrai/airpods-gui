@@ -12,7 +12,7 @@
 "19": "0180071f8403000085030000bc0a0304d6c8fd0c01a0a1a2a3a4a5a6a7a8a9000a000000140000001e00000028000000320000004d0000005800000000000000010f0300e8030000f2030000fc03000006040000100400001a040000240400002e04000038040000420400004c04000056040000600400006a04000074040000"
 }
 },
-"stdout": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\n\nRead-only Pico audio diagnostics over Windows HID or Linux hidraw. No\ncompanion app is needed. Output is JSON Lines; use --output to retain a\nbounded capture locally.\n\noptions:\n  -h, --help         show this help message and exit\n  --version          show the version and exit\n  --seconds SECONDS\n  --serial SERIAL    Require this Pico serial\n  --output OUTPUT    JSONL destination (default stdout)\n  --legacy           Only existing feature 5/9 snapshots\n  --inspect          Include signal levels and the latest submitted AAC-ELD\n                     frame\n  --phone            Include phone input queue and decoder counters\n  --radio            Only cached radio and adaptive-bitrate readings, every\n                     two seconds\n  --no-trace         Leave out the timing counters and recent events; unlike\n                     --legacy it combines with --inspect and --phone\n  --replace          Overwrite the --output file if it exists\n",
+"stdout": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\n\nRead-only Pico audio diagnostics over Windows HID or Linux hidraw. No\ncompanion app is needed. Output is JSON Lines; use --output to retain a\nbounded capture locally.\n\noptions:\n  -h, --help         show this help message and exit\n  --version          show the version and exit\n  --seconds SECONDS\n  --serial SERIAL    Require this Pico serial\n  --output OUTPUT    JSONL destination (default stdout)\n  --legacy           Only existing feature 5/9 snapshots\n  --inspect          Include signal levels and the latest submitted AAC-ELD\n                     frame\n  --phone            Include phone input queue and decoder counters\n  --radio            Only cached radio and adaptive-bitrate readings, every\n                     two seconds\n  --volume           Include the AirPods' physical volume as the dongle\n                     observed it\n  --pause-ble-scan   Pause the dongle's BLE scan during the capture; resumed\n                     afterwards\n  --no-trace         Leave out the timing counters and recent events; unlike\n                     --legacy it combines with --inspect and --phone\n  --replace          Overwrite the --output file if it exists\n",
 "stderr": "",
 "exit": 0,
 "ops": 0,
@@ -32,7 +32,7 @@
 "19": "0180071f8403000085030000bc0a0304d6c8fd0c01a0a1a2a3a4a5a6a7a8a9000a000000140000001e00000028000000320000004d0000005800000000000000010f0300e8030000f2030000fc03000006040000100400001a040000240400002e04000038040000420400004c04000056040000600400006a04000074040000"
 }
 },
-"stdout": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\n\nRead-only Pico audio diagnostics over Windows HID or Linux hidraw. No\ncompanion app is needed. Output is JSON Lines; use --output to retain a\nbounded capture locally.\n\noptions:\n  -h, --help         show this help message and exit\n  --version          show the version and exit\n  --seconds SECONDS\n  --serial SERIAL    Require this Pico serial\n  --output OUTPUT    JSONL destination (default stdout)\n  --legacy           Only existing feature 5/9 snapshots\n  --inspect          Include signal levels and the latest submitted AAC-ELD\n                     frame\n  --phone            Include phone input queue and decoder counters\n  --radio            Only cached radio and adaptive-bitrate readings, every\n                     two seconds\n  --no-trace         Leave out the timing counters and recent events; unlike\n                     --legacy it combines with --inspect and --phone\n  --replace          Overwrite the --output file if it exists\n",
+"stdout": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\n\nRead-only Pico audio diagnostics over Windows HID or Linux hidraw. No\ncompanion app is needed. Output is JSON Lines; use --output to retain a\nbounded capture locally.\n\noptions:\n  -h, --help         show this help message and exit\n  --version          show the version and exit\n  --seconds SECONDS\n  --serial SERIAL    Require this Pico serial\n  --output OUTPUT    JSONL destination (default stdout)\n  --legacy           Only existing feature 5/9 snapshots\n  --inspect          Include signal levels and the latest submitted AAC-ELD\n                     frame\n  --phone            Include phone input queue and decoder counters\n  --radio            Only cached radio and adaptive-bitrate readings, every\n                     two seconds\n  --volume           Include the AirPods' physical volume as the dongle\n                     observed it\n  --pause-ble-scan   Pause the dongle's BLE scan during the capture; resumed\n                     afterwards\n  --no-trace         Leave out the timing counters and recent events; unlike\n                     --legacy it combines with --inspect and --phone\n  --replace          Overwrite the --output file if it exists\n",
 "stderr": "",
 "exit": 0,
 "ops": 0,
@@ -53,7 +53,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --seconds: expected one argument\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --seconds: expected one argument\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -74,7 +74,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --seconds: invalid int value: 'abc'\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --seconds: invalid int value: 'abc'\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -95,7 +95,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -116,7 +116,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -137,7 +137,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -158,7 +158,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -179,7 +179,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --seconds: invalid int value: '1.5'\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --seconds: invalid int value: '1.5'\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -200,7 +200,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --seconds: invalid int value: ''\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --seconds: invalid int value: ''\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -262,7 +262,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --legacy: ignored explicit argument '1'\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --legacy: ignored explicit argument '1'\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -343,7 +343,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --legacy cannot be combined with --inspect or --phone\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --legacy cannot be combined with --inspect or --phone\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -364,7 +364,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --legacy cannot be combined with --inspect or --phone\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --legacy cannot be combined with --inspect or --phone\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -385,7 +385,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --radio is a separate lightweight capture\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --radio is a separate lightweight capture\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -406,7 +406,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --radio is a separate lightweight capture\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --radio is a separate lightweight capture\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -427,7 +427,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --radio is a separate lightweight capture\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --radio is a separate lightweight capture\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -450,7 +450,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --seconds must be 1..1800\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -472,7 +472,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: --legacy cannot be combined with --inspect or --phone\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: --legacy cannot be combined with --inspect or --phone\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -492,7 +492,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --output: expected one argument\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --output: expected one argument\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -512,7 +512,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --serial: expected one argument\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --serial: expected one argument\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -658,7 +658,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--no-trace] [--replace]\nairpods diag: error: argument --seconds: invalid int value: '1__0'\n",
+"stderr": "usage: airpods diag [-h] [--version] [--seconds SECONDS] [--serial SERIAL]\n                    [--output OUTPUT] [--legacy] [--inspect] [--phone]\n                    [--radio] [--volume] [--pause-ble-scan] [--no-trace]\n                    [--replace]\nairpods diag: error: argument --seconds: invalid int value: '1__0'\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

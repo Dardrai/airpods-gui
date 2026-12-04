@@ -76,7 +76,7 @@ func buildCompletionTable() completionTable {
 			{"experimental eq set", []string{"-h", "--help", "--experimental", "--enabled", "--low", "--mid", "--high"}},
 			{"experimental rename", []string{"-h", "--help", "--experimental"}},
 			{"hardware check", []string{"-h", "--help", "--buds-in-case"}},
-			{"diag", []string{"-h", "--help", "--version", "--seconds", "--serial", "--output", "--legacy", "--inspect", "--phone", "--radio", "--no-trace", "--replace"}},
+			{"diag", []string{"-h", "--help", "--version", "--seconds", "--serial", "--output", "--legacy", "--inspect", "--phone", "--radio", "--volume", "--pause-ble-scan", "--no-trace", "--replace"}},
 			{"hearing profile apply", []string{"-h", "--help", "--file", "--left", "--right", "--amplification", "--balance", "--tone", "--conversation-boost", "--yes"}},
 		},
 		flagValues: []completionRule{

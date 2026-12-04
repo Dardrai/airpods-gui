@@ -84,16 +84,14 @@ func Run(submit Submit, clock dongle.Clock, output io.Writer, options Options, s
 			return
 		}
 		if err := submit(func(c *dongle.Client) error {
-			_, err := c.Transaction([]byte{14, 0})
-			return err
+			return c.SetInspection(false)
 		}); err != nil {
 			result.Warning = "Inspection stop failed; firmware expires it after 120 seconds: " + err.Error()
 		}
 	}()
 	if opts.Inspect {
 		if err := submit(func(c *dongle.Client) error {
-			_, err := c.Transaction([]byte{14, 1})
-			return err
+			return c.SetInspection(true)
 		}); err != nil {
 			result.Err = err
 			return result
@@ -114,7 +112,7 @@ func Run(submit Submit, clock dongle.Clock, output io.Writer, options Options, s
 		var sample dongle.Object
 		err := submit(func(c *dongle.Client) error {
 			if inspecting && started.Sub(renewed) >= renewEvery {
-				if _, err := c.Transaction([]byte{14, 1}); err != nil {
+				if err := c.SetInspection(true); err != nil {
 					return err
 				}
 				renewed = started
