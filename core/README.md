@@ -23,7 +23,7 @@ It is pure Go and depends only on `golang.org/x/sys`, and imports nothing from t
 ## Dongle firmware
 
 The protocol is the one documented by the [dongle firmware](https://github.com/Ripthulhu/airpods-dongle),
-in its `docs/USB-CONTROL.md` and `docs/CONTROL-EXTENSIONS.md`. The library follows firmware 0.1.66.
+in its `docs/USB-CONTROL.md` and `docs/CONTROL-EXTENSIONS.md`. The library follows firmware 0.1.74.
 Nothing in the status report tells firmware versions from 0.1.62 on apart; the newer requests below
 are recognised by how the dongle answers them.
 
