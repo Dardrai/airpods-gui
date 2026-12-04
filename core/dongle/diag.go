@@ -251,7 +251,7 @@ func (c *Client) Transaction(payload []byte) ([]byte, error) {
 	isRead := false
 	if len(payload) == 1 {
 		switch payload[0] {
-		case 5, 9, 11, 13, 15, 19:
+		case 5, 9, 11, 13, 15, 16, 19:
 			isRead = true
 		}
 	}
@@ -278,7 +278,7 @@ func (c *Client) Transaction(payload []byte) ([]byte, error) {
 // Feature runs one diagnostic read.
 func (c *Client) Feature(command byte) ([]byte, error) {
 	switch command {
-	case 5, 9, 11, 13, 15, 19:
+	case 5, 9, 11, 13, 15, 16, 19:
 		return c.Transaction([]byte{command})
 	}
 	return nil, errors.New("Collector permits audio/performance/trace reads only")
@@ -286,7 +286,7 @@ func (c *Client) Feature(command byte) ([]byte, error) {
 
 // SampleOptions selects what one diagnostics sample contains.
 type SampleOptions struct {
-	Trace, Inspect, Phone, Radio bool
+	Trace, Inspect, Phone, Radio, Volume bool
 }
 
 func (c *Client) unixSeconds() float64 {
@@ -366,6 +366,21 @@ func (c *Client) Sample(opts SampleOptions) (Object, error) {
 				return nil, err
 			}
 			result = append(result, Field{"phone", phone})
+		}
+	}
+	if opts.Volume {
+		data, err := c.Feature(kindReadPhysicalVolume)
+		switch {
+		case errors.As(err, &unsupported):
+			result = append(result, Field{"volume_supported", false})
+		case err != nil:
+			return nil, err
+		default:
+			volume, err := DecodePhysicalVolume(data)
+			if err != nil {
+				return nil, err
+			}
+			result = append(result, Field{"volume", volume.Object()})
 		}
 	}
 	return result, nil

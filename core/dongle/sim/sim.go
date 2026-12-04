@@ -237,6 +237,7 @@ type Device struct {
 	commits    [][]byte
 	controls   [][hid.ReportSize]byte
 	inspecting bool
+	scanPaused bool
 
 	// OnControl, when set, decides a control receipt result for an opcode.
 	OnControl func(opcode, arg byte) byte
@@ -341,6 +342,13 @@ func (d *Device) Inspecting() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.inspecting
+}
+
+// BleScanPaused reports whether kind 12 paused the BLE scan.
+func (d *Device) BleScanPaused() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.scanPaused
 }
 
 // SetFlags changes the status flags byte while running.
@@ -705,6 +713,9 @@ func (d *Device) respond() ([]byte, byte) {
 		}
 		d.inspecting = request[1] == 1
 	}
+	if kind == 12 && len(request) == 2 {
+		d.scanPaused = request[1] == 0
+	}
 	switch kind {
 	case 6:
 		d.nearbyOn = true
@@ -731,6 +742,8 @@ func (d *Device) respond() ([]byte, byte) {
 		return defaultPerformance(), 0
 	case 11, 13, 15, 19:
 		return defaultDiagnostic(kind), 0
+	case 16:
+		return defaultPhysicalVolume(), 0
 	case 6, 7:
 		return defaultNearby(kind == 6), 0
 	case 8, 12, 14, 18:
@@ -1045,6 +1058,14 @@ func defaultDiagnostic(kind byte) []byte {
 	for i := 68; i < 128; i += 4 {
 		le.PutUint32(reply[i:], uint32(i))
 	}
+	return reply
+}
+
+// defaultPhysicalVolume is a plausible kind 16 reply: physical gain known at level 64, nothing pending.
+func defaultPhysicalVolume() []byte {
+	reply := make([]byte, 24)
+	reply[0], reply[1], reply[2], reply[3] = 1, 1, 64, 255
+	binary.LittleEndian.PutUint32(reply[4:], 7) // observation revision
 	return reply
 }
 

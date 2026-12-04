@@ -16,6 +16,10 @@ const (
 	kindNearbyStop      = 8
 	kindAudioState      = 9
 	kindLease           = 10
+
+	kindSetDiagnosticBleScan   = 12
+	kindEnableAacEldInspection = 14
+	kindReadPhysicalVolume     = 16
 )
 
 var gameModeStates = [...]string{"off", "pending", "unconfirmed", "confirmed", "failed", "unsupported", "restoring"}

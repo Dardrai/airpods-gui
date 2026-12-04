@@ -30,6 +30,10 @@ var specFeatureNameForKind = map[string]string{
 	"kindHandover":        "request_routing_handover",
 	"kindReconnectPolicy": "reconnect_policy",
 	"kindFirmwareInfo":    "read_firmware_version",
+
+	"kindSetDiagnosticBleScan":   "set_diagnostic_ble_scan",
+	"kindEnableAacEldInspection": "enable_aac_eld_inspection",
+	"kindReadPhysicalVolume":     "read_physical_volume",
 }
 
 // specCapabilityNameForBit maps every exported Go capability constant to its name in the spec.
