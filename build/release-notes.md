@@ -1,4 +1,16 @@
-Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.72.
+Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.74.
+
+New in 0.7.0:
+
+- **Hearing accommodation presets.** `airpods hearing accommodations` reads the current phone and media accommodations and applies one of nine stock tunings (balanced / vocal / brightness, each in slight / moderate / strong) or builds an `audiogram` preset from your hearing profile. Phone and media accommodations can now be turned on or off independently.
+- **Transparency balance.** `airpods experimental transparency set --balance` shifts transparency toward the left or right ear, and `transparency show` reports it.
+
+New in 0.6.0:
+
+- **`airpods diag --volume`** adds the dongle's physical volume to each diagnostic sample.
+- **`airpods diag --pause-ble-scan`** pauses background BLE scanning for the length of a capture and always resumes it on exit.
+- Diagnostic AAC-ELD inspection now goes through a typed client call instead of raw bytes.
+- A build-time guard checks the client's opcode and capability constants against the dongle firmware protocol spec, so client/firmware drift is caught before release.
 
 New in 0.5.1:
 
