@@ -145,7 +145,7 @@ func TestGameModeIsOnTheDefaultPage(t *testing.T) {
 		if got := r.w.audio.gameModeRow.Hint.Text; got != "Lower audio delay, for games. Now: Off" {
 			t.Errorf("hint %q", got)
 		}
-		if last := told[len(told)-1]; last != (tray.GameMode{Supported: true}) {
+		if last := told[len(told)-1]; last != (tray.GameMode{Known: true}) {
 			t.Errorf("the tray was told %+v", last)
 		}
 		test.Tap(r.w.audio.gameModeOnPage)
@@ -161,22 +161,29 @@ func TestGameModeIsOnTheDefaultPage(t *testing.T) {
 		t.Errorf("%d game mode requests, last %x", count, last)
 	}
 	r.main(func() {
-		// The demo dongle answers with the request still off, and both switches say so.
-		if r.w.audio.gameModeOnPage.Checked || r.w.audio.gameMode.Checked || told[len(told)-1].Busy {
-			t.Error("the switches or the tray do not follow the reply")
+		// The demo dongle answers with the request still off: the wish stays shown, as waiting.
+		if !r.w.audio.gameModeOnPage.Checked || !r.w.audio.gameMode.Checked || told[len(told)-1].Busy ||
+			told[len(told)-1].Wait != tray.GameWaitPlayback {
+			t.Errorf("the switches or the tray do not follow the reply: %+v", told[len(told)-1])
 		}
 	})
 }
 
-// Without Game Mode, or without typed requests, the default page has no Game Mode card.
-func TestGameModeStaysOffTheDefaultPageWhereItCannotWork(t *testing.T) {
+// Game Mode is on the default page whenever the dongle takes typed requests and was read, whether
+// or not the output is eligible; without typed requests it is not there.
+func TestGameModeIsOnTheDefaultPageEvenWhenNotEligible(t *testing.T) {
 	// Each rig is stopped before the next starts: two at once would share Fyne's state.
-	t.Run("not supported", func(t *testing.T) {
-		r := newRig(t, withAudio(func(audio []byte) { audio[15] = 0 }))
+	t.Run("not eligible", func(t *testing.T) {
+		var told []tray.GameMode
+		r := newRigWith(t, withAudio(func(audio []byte) { audio[15] = 0 }),
+			func(o *Options) { o.OnGameMode = func(game tray.GameMode) { told = append(told, game) } })
 		r.shown()
 		r.main(func() {
-			if r.onScreen(r.w.audio.gameModeCard) {
-				t.Error("Game Mode shown although the dongle does not support it")
+			if !r.onScreen(r.w.audio.gameModeCard) || r.w.audio.gameModeOnPage.Disabled() || r.w.audio.gameMode.Disabled() {
+				t.Error("Game Mode is not offered on a dongle that is not eligible")
+			}
+			if last := told[len(told)-1]; last != (tray.GameMode{Known: true}) {
+				t.Errorf("the tray was told %+v", last)
 			}
 		})
 	})
@@ -192,6 +199,116 @@ func TestGameModeStaysOffTheDefaultPageWhereItCannotWork(t *testing.T) {
 			}
 		})
 	})
+}
+
+// eligibleAudio makes the next reads show the output eligible for Game Mode again.
+func eligibleAudio(r *rig) {
+	demo := sim.Demo().Replies[9]
+	r.dev.Update(func(c *sim.Config) { c.Replies[3], c.Replies[4], c.Replies[9] = demo, demo, demo })
+}
+
+// Turning Game Mode on where the output is not AAC-ELD applies the AAC-ELD profile first, and
+// the request goes out once, from the read that shows the output eligible.
+func TestGameModeOnSwitchesToAacEldThenArms(t *testing.T) {
+	var told []tray.GameMode
+	r := newRigWith(t, withAudio(func(audio []byte) { audio[15] = 0 }),
+		func(o *Options) { o.OnGameMode = func(game tray.GameMode) { told = append(told, game) } })
+	r.shown()
+	r.main(func() { test.Tap(r.w.audio.gameModeOnPage) })
+	r.until(func() bool { return strings.HasPrefix(r.w.banner.Text, "Codec profile:") }, "profile applied")
+	_, profile := requestsOfKind(r.dev, 3)
+	if len(profile) < 6 || profile[1] != 3 || profile[2] != 0 || profile[3] != 0 || profile[4] != 0 || profile[5] != 0 {
+		t.Errorf("profile request %x", profile)
+	}
+	if count, _ := requestsOfKind(r.dev, 4); count != 0 {
+		t.Errorf("%d game mode requests before the output qualified", count)
+	}
+	r.main(func() {
+		if !r.w.audio.wantGame || !r.w.audio.gameModeOnPage.Checked || told[len(told)-1].Wait == tray.GameWaitNone {
+			t.Errorf("the wish is not shown: %+v", told[len(told)-1])
+		}
+		// The next reads find the output eligible; a follow read arms it, and only once.
+		eligibleAudio(r)
+		r.w.audio.lastRead = r.w.audio.lastRead.Add(-gameModeFollowPeriod)
+		r.w.FollowGameMode()
+	})
+	r.until(func() bool { return strings.HasPrefix(r.w.banner.Text, "Game mode:") }, "armed")
+	r.main(func() {
+		r.w.audio.lastRead = r.w.audio.lastRead.Add(-gameModeFollowPeriod)
+		r.w.FollowGameMode() // the demo dongle never shows the request: still no second one
+	})
+	r.flush()
+	if count, last := requestsOfKind(r.dev, 4); count != 1 || last[1] != 1 {
+		t.Errorf("%d game mode requests, last %x", count, last)
+	}
+}
+
+// Off clears the wish and, where the dongle holds the request, sends it off; the codec stays.
+func TestGameModeOffClearsTheWishAndSendsOff(t *testing.T) {
+	r := newRig(t, withAudio(func(audio []byte) { audio[12], audio[13] = 1, dongle.GameModeConfirmed }))
+	r.shown()
+	r.main(func() {
+		r.w.audio.wantGame = true
+		test.Tap(r.w.audio.gameModeOnPage) // on screen as checked; tapping turns it off
+	})
+	r.until(func() bool { return strings.HasPrefix(r.w.banner.Text, "Game mode:") }, "off sent")
+	if count, last := requestsOfKind(r.dev, 4); count != 1 || last[1] != 0 {
+		t.Errorf("%d game mode requests, last %x", count, last)
+	}
+	if count, _ := requestsOfKind(r.dev, 3); count != 0 {
+		t.Error("the codec was changed")
+	}
+	r.main(func() {
+		if r.w.audio.wantGame {
+			t.Error("the wish is still there")
+		}
+	})
+}
+
+// Off with nothing held by the dongle only drops the wish, and works while not eligible.
+func TestGameModeOffDropsAWishNothingWasSentFor(t *testing.T) {
+	r := newRig(t, withAudio(func(audio []byte) { audio[15] = 0 }))
+	r.shown()
+	r.main(func() { test.Tap(r.w.audio.gameModeOnPage) })
+	r.until(func() bool { return strings.HasPrefix(r.w.banner.Text, "Codec profile:") }, "profile applied")
+	r.main(func() {
+		if !r.w.audio.wantGame {
+			t.Fatal("no wish")
+		}
+		test.Tap(r.w.audio.gameModeOnPage)
+		if r.w.audio.wantGame || r.w.audio.gameModeOnPage.Checked {
+			t.Error("the wish is still there")
+		}
+	})
+	r.flush()
+	if count, _ := requestsOfKind(r.dev, 4); count != 0 {
+		t.Errorf("%d game mode requests", count)
+	}
+}
+
+// With the output already AAC-ELD but not playing, turning it on sends nothing and the audio
+// state is read again until it is eligible, even though no phase is changing.
+func TestGameModeWantedIsFollowedWhileWaiting(t *testing.T) {
+	r := newRig(t, withAudio(func(audio []byte) { audio[15] = 0 }))
+	r.shown()
+	r.main(func() {
+		r.w.audio.wantGame = true
+		r.w.audio.last.RequestedCodec = 3
+	})
+	r.flush()
+	before, _ := requestsOfKind(r.dev, 9)
+	r.main(func() {
+		r.w.FollowGameMode() // too soon
+		r.w.audio.lastRead = r.w.audio.lastRead.Add(-gameModeFollowPeriod)
+		r.w.FollowGameMode()
+	})
+	r.flush()
+	if after, _ := requestsOfKind(r.dev, 9); after != before+1 {
+		t.Errorf("%d reads, then %d", before, after)
+	}
+	if count, _ := requestsOfKind(r.dev, 4); count != 0 {
+		t.Errorf("%d game mode requests while not eligible", count)
+	}
 }
 
 // As the command line tool does, a request the dongle already holds is not written again.

@@ -689,8 +689,8 @@ func TestAvailabilityStopWithoutStart(t *testing.T) {
 	a.Stop(time.Hour)
 }
 
-func TestGameModeRowNeedsTypedRequestsAndSupport(t *testing.T) {
-	supported := GameMode{Supported: true}
+func TestGameModeRowNeedsTypedRequestsAndARead(t *testing.T) {
+	supported := GameMode{Known: true}
 	untyped := connected()
 	untyped.Status.Capabilities = dongle.CapControl | dongle.CapListening
 	for name, entry := range map[string]struct {
@@ -699,7 +699,7 @@ func TestGameModeRowNeedsTypedRequestsAndSupport(t *testing.T) {
 	}{
 		"no dongle":         {device.State{}, supported},
 		"no typed requests": {untyped, supported},
-		"not supported":     {connected(), GameMode{}},
+		"nothing read yet":  {connected(), GameMode{}},
 	} {
 		if !BuildModelWithGameMode(entry.st, model.View{}, entry.game).GameMode.Hidden {
 			t.Errorf("%s: the row shows", name)
@@ -714,6 +714,28 @@ func TestGameModeRowNeedsTypedRequestsAndSupport(t *testing.T) {
 	if !BuildModel(connected(), model.View{}).GameMode.Hidden {
 		t.Error("shown with nothing known about Game Mode")
 	}
+	// Eligibility is not asked: a read that found the output not eligible still shows the row.
+	if BuildModelWithGameMode(connected(), model.View{}, GameMode{Known: true, Phase: dongle.GameModeUnsupported}).GameMode.Hidden {
+		t.Error("hidden although the dongle was read")
+	}
+}
+
+func TestGameModeRowShowsWhatAWantedGameModeWaitsOn(t *testing.T) {
+	for _, entry := range []struct {
+		game    GameMode
+		label   string
+		checked bool
+	}{
+		{GameMode{Known: true, Wait: GameWaitSwitching}, "Game mode (Switching output to AAC-ELD)", true},
+		{GameMode{Known: true, Wait: GameWaitPlayback}, "Game mode (Waiting for playback (AAC-ELD))", true},
+		{GameMode{Known: true, Requested: true, Phase: dongle.GameModePending, Wait: GameWaitPlayback}, "Game mode (Waiting for playback)", true},
+		{GameMode{Known: true}, "Game mode", false},
+	} {
+		row := BuildModelWithGameMode(connected(), model.View{}, entry.game).GameMode
+		if row.Label != entry.label || row.Checked != entry.checked || row.Hidden || row.Disabled {
+			t.Errorf("%+v: %+v", entry.game, row)
+		}
+	}
 }
 
 func TestGameModeRowShowsTheRequestAndThePhase(t *testing.T) {
@@ -721,20 +743,20 @@ func TestGameModeRowShowsTheRequestAndThePhase(t *testing.T) {
 		game  GameMode
 		label string
 	}{
-		{GameMode{Supported: true}, "Game mode"},
-		{GameMode{Supported: true, Requested: true, Phase: dongle.GameModeConfirmed}, "Game mode"},
-		{GameMode{Supported: true, Requested: true, Phase: dongle.GameModePending}, "Game mode (Waiting for playback)"},
-		{GameMode{Supported: true, Requested: true, Phase: dongle.GameModeUnconfirmed}, "Game mode (Unconfirmed)"},
-		{GameMode{Supported: true, Requested: true, Phase: dongle.GameModeFailed}, "Game mode (Failed)"},
-		{GameMode{Supported: true, Phase: dongle.GameModeRestoring}, "Game mode (Turning off)"},
-		{GameMode{Supported: true, Phase: 99}, "Game mode"},
+		{GameMode{Known: true}, "Game mode"},
+		{GameMode{Known: true, Requested: true, Phase: dongle.GameModeConfirmed}, "Game mode"},
+		{GameMode{Known: true, Requested: true, Phase: dongle.GameModePending}, "Game mode (Waiting for playback)"},
+		{GameMode{Known: true, Requested: true, Phase: dongle.GameModeUnconfirmed}, "Game mode (Unconfirmed)"},
+		{GameMode{Known: true, Requested: true, Phase: dongle.GameModeFailed}, "Game mode (Failed)"},
+		{GameMode{Known: true, Phase: dongle.GameModeRestoring}, "Game mode (Turning off)"},
+		{GameMode{Known: true, Phase: 99}, "Game mode"},
 	} {
 		row := BuildModelWithGameMode(connected(), model.View{}, entry.game).GameMode
 		if row.Label != entry.label || row.Checked != entry.game.Requested || row.Disabled || row.Hidden {
 			t.Errorf("%+v: %+v", entry.game, row)
 		}
 	}
-	busy := BuildModelWithGameMode(connected(), model.View{}, GameMode{Supported: true, Busy: true}).GameMode
+	busy := BuildModelWithGameMode(connected(), model.View{}, GameMode{Known: true, Busy: true}).GameMode
 	if !busy.Disabled {
 		t.Error("enabled while a request is out")
 	}
@@ -748,7 +770,7 @@ func TestGameModeRowInTheMenu(t *testing.T) {
 		t.Fatalf("items before Game Mode is known: %d", got)
 	}
 	before := host.tooltips
-	tr.SetGameMode(GameMode{Supported: true})
+	tr.SetGameMode(GameMode{Known: true})
 	items := tr.Menu().Items
 	if len(items) != 13 || items[6] != tr.gameMode || items[6].Label != "Game mode" || items[6].Checked {
 		t.Fatalf("menu: %q", labels(tr.Menu()))
@@ -757,7 +779,7 @@ func TestGameModeRowInTheMenu(t *testing.T) {
 		t.Error("a new row did not rebuild the menu")
 	}
 	items[6].Action()
-	tr.SetGameMode(GameMode{Supported: true, Requested: true, Phase: dongle.GameModePending})
+	tr.SetGameMode(GameMode{Known: true, Requested: true, Phase: dongle.GameModePending})
 	if !tr.gameMode.Checked || tr.gameMode.Label != "Game mode (Waiting for playback)" {
 		t.Errorf("row %q checked %v", tr.gameMode.Label, tr.gameMode.Checked)
 	}
@@ -766,7 +788,7 @@ func TestGameModeRowInTheMenu(t *testing.T) {
 		t.Errorf("actions: %q", got)
 	}
 	before = host.tooltips
-	tr.SetGameMode(GameMode{Supported: true, Requested: true, Phase: dongle.GameModePending})
+	tr.SetGameMode(GameMode{Known: true, Requested: true, Phase: dongle.GameModePending})
 	if host.tooltips != before {
 		t.Error("the same Game Mode rebuilt the menu")
 	}

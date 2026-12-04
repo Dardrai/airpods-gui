@@ -157,15 +157,31 @@ func disconnectRow(st device.State) Row {
 	return Row{Label: i18n.T("tray.disconnect"), Disabled: supported && !st.Connected()}
 }
 
+// GameWait says what a Game Mode the user asked for is waiting on, before the dongle holds
+// the request.
+type GameWait byte
+
+const (
+	// GameWaitNone: nothing is waited on.
+	GameWaitNone GameWait = iota
+	// GameWaitSwitching: the output is being switched to AAC-ELD.
+	GameWaitSwitching
+	// GameWaitPlayback: the output is AAC-ELD, and the request goes out once playback starts.
+	GameWaitPlayback
+)
+
 // GameMode is what the menu knows of the dongle's Game Mode, from the window's last read of
 // the audio state.
 type GameMode struct {
-	// Supported is set once an audio state read found Game Mode usable over this connection.
-	Supported bool
+	// Known is set once an audio state read happened over this connection. Whether Game Mode
+	// can be switched on right now is a matter of the phase, never of showing the row.
+	Known bool
 	// Requested is the request the dongle holds; Phase is where it got to, from
 	// dongle.GameModeOff to dongle.GameModeRestoring.
 	Requested bool
 	Phase     byte
+	// Wait is set while the user wants Game Mode and the dongle does not hold the request yet.
+	Wait GameWait
 	// Busy is set while a request is in flight, or while the dongle cannot take one.
 	Busy bool
 }
@@ -174,6 +190,14 @@ type GameMode struct {
 // waiting for playback, unconfirmed, failed and so on.
 func GameModeLabel(game GameMode) string {
 	label := i18n.T("audio.gameMode")
+	if !game.Requested {
+		switch game.Wait {
+		case GameWaitSwitching:
+			return label + " (" + i18n.T("game.switching") + ")"
+		case GameWaitPlayback:
+			return label + " (" + i18n.T("game.waiting eld") + ")"
+		}
+	}
 	switch game.Phase {
 	case dongle.GameModeOff, dongle.GameModeConfirmed:
 		return label
@@ -184,14 +208,15 @@ func GameModeLabel(game GameMode) string {
 	return label
 }
 
-// gameModeRow is checked while Game Mode is requested. It needs a dongle with typed requests
-// that reported Game Mode usable, and is left out, not greyed out, everywhere else.
+// gameModeRow is checked while Game Mode is requested or wanted. It is there whenever a
+// dongle with typed requests has answered, eligible for Game Mode or not, and is left out
+// only before that.
 func gameModeRow(st device.State, game GameMode) Row {
 	return Row{
 		Label:    GameModeLabel(game),
 		Disabled: game.Busy,
-		Checked:  game.Requested,
-		Hidden:   !st.Present || !st.Status.Has(dongle.CapTypedRPC) || !game.Supported,
+		Checked:  game.Requested || game.Wait != GameWaitNone,
+		Hidden:   !st.Present || !st.Status.Has(dongle.CapTypedRPC) || !game.Known,
 	}
 }
 

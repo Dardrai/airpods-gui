@@ -16,7 +16,8 @@ import (
 )
 
 // gameModeFollowPeriod is how often the audio state is read again while Game Mode is on its
-// way somewhere: waiting for playback, unconfirmed or turning off. Nothing else is polled.
+// way somewhere: waiting for playback, unconfirmed, turning off, or wanted by the user and
+// waiting for the output to qualify. Nothing else is polled.
 const gameModeFollowPeriod = 5 * time.Second
 
 // codecLabels lists the codecs by number, in the current language.
@@ -58,7 +59,7 @@ type audioTab struct {
 	apply                     *widget.Button
 
 	// gameModeCard is the Game Mode card on the default page, with its own switch and a
-	// row whose hint names the phase. It shows only where Game Mode can be used.
+	// row whose hint names the phase. It shows whenever the dongle can take typed requests.
 	gameModeCard   fyne.CanvasObject
 	gameModeRow    *optionRow
 	gameModeOnPage *Switch
@@ -70,8 +71,15 @@ type audioTab struct {
 	bitrateChoice uint32
 	last          *dongle.AudioState
 
+	// wantGame is the user's wish for Game Mode, for this session. The dongle takes the
+	// request only while the output is eligible (AAC-ELD, playing), so the wish is kept here
+	// and sent as soon as a read shows eligibility. gameArmed is set once that request went
+	// out, so a reply that does not show it yet cannot trigger a second one; it is cleared
+	// when eligibility goes or the dongle holds the request.
+	wantGame  bool
+	gameArmed bool
+
 	have     bool
-	supports bool
 	pending  bool
 	reading  bool
 	writing  bool
@@ -188,31 +196,37 @@ func (t *audioTab) codecChanged() {
 	t.updateEnabled()
 }
 
+// usable is whether a request could be sent now.
+func (t *audioTab) usable() bool {
+	return t.w.state.Present && t.w.state.Status.Has(dongle.CapTypedRPC) && t.have && !t.writing && !t.pending &&
+		!t.w.state.Status.MicrophoneActive
+}
+
 func (t *audioTab) updateEnabled() {
 	// Not while recording: a profile change could restart the link under the microphone.
-	usable := t.w.state.Present && t.w.state.Status.Has(dongle.CapTypedRPC) && t.have && !t.writing && !t.pending &&
-		!t.w.state.Status.MicrophoneActive
+	usable := t.usable()
 	codec := t.selectedCodec()
 	enableWidget(t.codec, usable)
 	enableWidget(t.bitrate, usable && codec >= 2)
 	enableWidget(t.variable, usable && codec == 3)
 	setEnabled(t.apply, usable)
-	enableWidget(t.gameMode, usable && t.supports)
-	enableWidget(t.gameModeOnPage, usable && t.supports)
+	enableWidget(t.gameMode, usable)
+	enableWidget(t.gameModeOnPage, usable)
 	t.showGameModeCard()
+	t.showGameModePhase()
 	if t.w.opts.OnGameMode != nil {
 		t.w.opts.OnGameMode(t.gameModeForTray(usable))
 	}
 }
 
-// gameModeAvailable is whether Game Mode can be offered at all: a dongle with typed requests
-// that reported Game Mode usable over this connection.
+// gameModeAvailable is whether Game Mode is offered: a dongle with typed requests that has
+// been read. Whether the output is eligible right now does not matter; the toggle arms it.
 func (t *audioTab) gameModeAvailable() bool {
-	return t.w.state.Present && t.w.state.Status.Has(dongle.CapTypedRPC) && t.have && t.supports
+	return t.w.state.Present && t.w.state.Status.Has(dongle.CapTypedRPC) && t.have
 }
 
-// showGameModeCard puts the default page's Game Mode card on the page where Game Mode can
-// be used, and takes it off where it cannot: it is never shown empty or for good disabled.
+// showGameModeCard puts the default page's Game Mode card on the page where Game Mode is
+// offered, and takes it off where it is not: with no dongle or no typed requests.
 func (t *audioTab) showGameModeCard() {
 	if on := t.gameModeAvailable(); on != t.gameModeCard.Visible() {
 		showIf(t.gameModeCard, on)
@@ -220,11 +234,36 @@ func (t *audioTab) showGameModeCard() {
 	}
 }
 
+// gameWait is what a wanted Game Mode is waiting on.
+func (t *audioTab) gameWait() tray.GameWait {
+	if !t.wantGame || t.last == nil || t.last.GameModeRequested {
+		return tray.GameWaitNone
+	}
+	if !t.last.GameModeSupported && t.last.RequestedCodec != 3 {
+		return tray.GameWaitSwitching
+	}
+	return tray.GameWaitPlayback
+}
+
+// gameModeChecked is what the switches show: the wish, or the request the dongle holds.
+func (t *audioTab) gameModeChecked() bool {
+	return t.wantGame || (t.last != nil && t.last.GameModeRequested)
+}
+
 // showGameModePhase names the current phase in the default page's row.
 func (t *audioTab) showGameModePhase() {
 	phase := i18n.T("value.unknown")
 	if t.last != nil {
 		phase = gamePhaseText(t.last.GameModePhase)
+		switch t.gameWait() {
+		case tray.GameWaitSwitching:
+			phase = i18n.T("game.switching")
+		case tray.GameWaitPlayback:
+			phase = i18n.T("game.waiting eld")
+		}
+		if t.w.state.Status.MicrophoneActive {
+			phase += " (" + i18n.T("audio.gameModeMic") + ")"
+		}
 	}
 	t.gameModeRow.SetHint(fmt.Sprintf(i18n.T("audio.gameModeHint"), phase))
 }
@@ -232,7 +271,7 @@ func (t *audioTab) showGameModePhase() {
 // gameModeForTray is what the tray menu shows of Game Mode. usable is whether a request
 // could be sent now.
 func (t *audioTab) gameModeForTray(usable bool) tray.GameMode {
-	game := tray.GameMode{Supported: t.gameModeAvailable(), Busy: !usable}
+	game := tray.GameMode{Known: t.gameModeAvailable(), Busy: !usable, Wait: t.gameWait()}
 	if t.last != nil {
 		game.Requested, game.Phase = t.last.GameModeRequested, t.last.GameModePhase
 	}
@@ -240,8 +279,9 @@ func (t *audioTab) gameModeForTray(usable bool) tray.GameMode {
 }
 
 // followGameMode reads the audio state again, at most every gameModeFollowPeriod, while Game
-// Mode is on its way to a phase it stays in. With the window hidden this is what moves the
-// tray's Game Mode row on.
+// Mode is on its way to a phase it stays in, or is wanted and waiting for the output to
+// qualify. With the window hidden this is what moves the tray's Game Mode row on, and what
+// sends a wanted request once playback starts.
 func (t *audioTab) followGameMode(now time.Time) {
 	if t.last == nil || !t.gameModeAvailable() || t.writing || now.Sub(t.lastRead) < gameModeFollowPeriod {
 		return
@@ -249,6 +289,10 @@ func (t *audioTab) followGameMode(now time.Time) {
 	switch t.last.GameModePhase {
 	case dongle.GameModePending, dongle.GameModeUnconfirmed, dongle.GameModeRestoring:
 		t.read()
+	default:
+		if t.wantGame && !t.last.GameModeRequested {
+			t.read()
+		}
 	}
 }
 
@@ -277,7 +321,9 @@ func (t *audioTab) read() {
 func (t *audioTab) show(state dongle.AudioState) {
 	t.have = true
 	t.pending = state.Pending
-	t.supports = state.GameModeSupported
+	if !state.GameModeSupported || state.GameModeRequested {
+		t.gameArmed = false
+	}
 	kept := state
 	t.last = &kept
 	t.showValues(state)
@@ -288,11 +334,20 @@ func (t *audioTab) show(state dongle.AudioState) {
 	t.bitrateChoice = state.RequestedBitrate
 	t.bitrate.SetSelected(bitrateLabel(state.RequestedBitrate))
 	t.variable.SetChecked(state.Variable)
-	t.gameMode.SetChecked(state.GameModeRequested)
-	t.gameModeOnPage.SetChecked(state.GameModeRequested)
+	t.gameMode.SetChecked(t.gameModeChecked())
+	t.gameModeOnPage.SetChecked(t.gameModeChecked())
 	t.applying = false
 	t.showGameModePhase()
 	t.updateEnabled()
+	t.armGameMode()
+}
+
+// armGameMode sends the wanted request, once, when a read shows the output eligible and the
+// dongle does not hold it yet.
+func (t *audioTab) armGameMode() {
+	if t.wantGame && !t.gameArmed && t.last != nil && t.last.GameModeSupported && !t.last.GameModeRequested && t.usable() {
+		t.sendGameMode(true, nil)
+	}
 }
 
 // showValues writes the read-only rows.
@@ -377,35 +432,81 @@ func (t *audioTab) submit(name string, job func(*dongle.Client) (dongle.AudioSta
 }
 
 func (t *audioTab) applyProfile() {
-	codec, variable, bitrate := t.selectedCodec(), t.variable.Checked, t.selectedBitrate()
-	t.submit(i18n.T("audio.codecProfile"), func(c *dongle.Client) (dongle.AudioState, error) {
-		return c.SetAudioProfile(codec, variable, bitrate)
-	}, nil, nil)
+	t.applyCodecProfile(t.selectedCodec(), t.variable.Checked, t.selectedBitrate(), nil)
 }
 
-// setGameMode asks for Game Mode on or off, from either switch or from the tray. As the
-// command line tool does, it reads the audio state first and writes only when the request
-// differs, and a dongle that answers with the failed or unsupported phase counts as a problem.
+func (t *audioTab) applyCodecProfile(codec byte, variable bool, bitrate uint32, notify func(title, text string)) {
+	t.submit(i18n.T("audio.codecProfile"), func(c *dongle.Client) (dongle.AudioState, error) {
+		return c.SetAudioProfile(codec, variable, bitrate)
+	}, nil, notify)
+}
+
+// setGameMode is the user's choice of Game Mode, from either switch or from the tray.
+//
+// On records the wish. Where the output is not eligible (not AAC-ELD, or not playing) there
+// is nothing to send yet: if the output is not AAC-ELD the audio profile is applied with
+// AAC-ELD first, through the usual apply path, and in any case the request goes out from
+// the read that shows eligibility (armGameMode, kept reading by followGameMode). Off clears
+// the wish and sends the off request when the dongle holds one; the codec is left alone.
 func (t *audioTab) setGameMode(on bool, notify func(title, text string)) {
+	if !on {
+		t.wantGame, t.gameArmed = false, false
+		if t.last == nil || !t.last.GameModeRequested {
+			t.showGameModeChecked()
+			return
+		}
+		t.sendGameMode(false, notify)
+		return
+	}
+	if !t.usable() {
+		t.showGameModeChecked()
+		return
+	}
+	t.wantGame, t.gameArmed = true, false
+	switch {
+	case t.last.GameModeRequested || t.last.GameModeSupported:
+		t.sendGameMode(true, notify)
+	case t.last.RequestedCodec != 3:
+		t.showGameModeChecked()
+		t.applyCodecProfile(3, false, 0, notify)
+	default:
+		t.showGameModeChecked()
+	}
+}
+
+// showGameModeChecked puts the wish on the switches, the row and the tray.
+func (t *audioTab) showGameModeChecked() {
+	t.applying = true
+	t.gameMode.SetChecked(t.gameModeChecked())
+	t.gameModeOnPage.SetChecked(t.gameModeChecked())
+	t.applying = false
+	t.showGameModePhase()
+	t.updateEnabled()
+}
+
+// sendGameMode asks the dongle for Game Mode on or off. As the command line tool does, it
+// reads the audio state first and writes only when the request differs, and a dongle that
+// answers with the failed or unsupported phase counts as a problem.
+func (t *audioTab) sendGameMode(on bool, notify func(title, text string)) {
 	if t.writing {
 		return
 	}
-	// Both switches show the request at once; the reply or the read after a failure corrects them.
-	t.applying = true
-	t.gameMode.SetChecked(on)
-	t.gameModeOnPage.SetChecked(on)
-	t.applying = false
+	if on {
+		t.gameArmed = true
+	}
+	// Both switches show the choice at once; the reply or the read after a failure corrects them.
+	t.showGameModeChecked()
 	sent := false
 	t.submit(i18n.T("audio.gameMode"), func(c *dongle.Client) (dongle.AudioState, error) {
 		state, err := c.AudioState()
-		if err != nil || !state.GameModeSupported || state.GameModeRequested == on {
+		if err != nil || (on && !state.GameModeSupported) || state.GameModeRequested == on {
 			return state, err
 		}
 		sent = true
 		return c.SetGameMode(on)
 	}, func(state dongle.AudioState) (string, bool) {
 		switch {
-		case !state.GameModeSupported:
+		case on && !state.GameModeSupported:
 			return i18n.T("audio.notSupported"), true
 		case !sent:
 			return gamePhaseText(state.GameModePhase), false
