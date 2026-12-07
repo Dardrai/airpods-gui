@@ -706,7 +706,9 @@ func (a *App) installUpdate() {
 		dir, err := updates.DownloadDir()
 		path := ""
 		if err == nil {
-			path, err = updates.Download(context.Background(), &http.Client{}, r.Latest, dir, installer.Asset(r.Latest.Tag))
+			// The newest release a check saved before a restart knows only its tag.
+			rel := r.Latest.WithDownloads(updates.Repo)
+			path, err = updates.Download(context.Background(), &http.Client{}, rel, dir, installer.Asset(rel.Tag))
 		}
 		if err == nil {
 			a.log.Printf("update: %s downloaded and verified, installing with %s", filepath.Base(path), installer.Kind)

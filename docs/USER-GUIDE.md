@@ -487,17 +487,17 @@ this app every two hours, and at startup if that long has passed, with no accoun
 `Up to date.` or `Version … is available.`, and a newer version is announced once with a notification, if
 [Notifications](#notifications) are on. **Check now** asks again at once.
 
-On Windows, a copy set up by the installer also shows **Update now**. It downloads the new installer from the release,
+On Windows, a copy set up by the installer also shows **Update app**. It downloads the new installer from the release,
 checks it against the release's `SHA256SUMS`, and runs it. The app closes, is replaced, and starts again; your settings and
 your choice of Start with the system stay. A plain exe started from elsewhere only gets **Release page**.
 
 The same check looks for new dongle firmware at the firmware's own releases. Dongle firmware with the version report
 shows its version under About in the `...` panel, and in [Diagnostics](#diagnostics), as **Dongle firmware**; when a newer release is out, About says
-`Dongle firmware … is available.` with **Firmware page**, and a notification tells once. Older firmware shows `not reported`,
-and About only names the latest release. The app never flashes firmware: download the UF2 from that page and follow
+`Dongle firmware … is available. This app does not update the dongle: flash it from the firmware page.` with **Firmware page**, and a notification tells once. Older firmware shows `not reported`,
+and About only names the latest release. **Update app** only ever updates this app, never the dongle. Download the UF2 from that page and follow
 the firmware's own steps.
 
-On Linux, a copy installed from the app's Arch, Debian/Ubuntu or Fedora/openSUSE package also shows **Update now**. It
+On Linux, a copy installed from the app's Arch, Debian/Ubuntu or Fedora/openSUSE package also shows **Update app**. It
 downloads the matching package, checks it against `SHA256SUMS`, and installs it with your package manager through
 `pkexec`, so your desktop asks for your password. Then the app starts again. Closing the password prompt installs
 nothing. A plain binary only gets **Release page**.

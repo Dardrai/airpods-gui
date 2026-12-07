@@ -441,3 +441,27 @@ func TestPackageNamesMatchTheBuild(t *testing.T) {
 		}
 	}
 }
+
+// The newest release a check saved knows only its tag after a restart; it still installs.
+// Without its files every "Update app" failed with ErrNoInstaller until the next check.
+func TestSavedReleaseDownloadsAfterARestart(t *testing.T) {
+	const tag = "v0.3.0-beta"
+	name := archAsset(tag)
+	srv := server(t, 200, `{}`, map[string]string{name: "package", "SHA256SUMS": sum("package") + "  " + name + "\n"})
+	saved := Release{Tag: tag, Version: Version{Major: 0, Minor: 3}}
+	if _, err := Download(context.Background(), srv.Client(), saved, t.TempDir(), name); !errors.Is(err, ErrNoInstaller) {
+		t.Fatalf("a bare tag downloaded: %v", err)
+	}
+	rel := saved.WithDownloads(Repo)
+	path, err := Download(context.Background(), srv.Client(), rel, t.TempDir(), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "package" {
+		t.Errorf("%q", data)
+	}
+	listed := Release{Tag: tag, Assets: []Asset{{Name: "x", URL: "https://example.invalid/x"}}}
+	if got := listed.WithDownloads(Repo); len(got.Assets) != 1 {
+		t.Errorf("a release with files was changed: %+v", got.Assets)
+	}
+}

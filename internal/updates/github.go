@@ -128,10 +128,21 @@ func latestFromWeb(ctx context.Context, client *http.Client, repo string) (Relea
 	if !ok {
 		return Release{}, fmt.Errorf("updates: unexpected release tag %q", tag)
 	}
-	download := webBase + "/" + repo + "/releases/download/" + tag + "/"
 	rel := Release{Tag: tag, Page: "https://github.com/" + repo + "/releases/tag/" + tag, Version: v}
-	for _, name := range []string{InstallerName(tag), archAsset(tag), debAsset(tag), rpmAsset(tag), sumsAsset} {
-		rel.Assets = append(rel.Assets, Asset{Name: name, URL: download + name})
+	return rel.WithDownloads(repo), nil
+}
+
+// WithDownloads fills in the files of a release that knows only its tag, such as the newest
+// release a check saved before the app was restarted: the installer or package of every
+// system, by GitHub's download address for that tag. A release that lists its files is
+// returned as it is. What gets installed is still checked against the release's SHA256SUMS.
+func (r Release) WithDownloads(repo string) Release {
+	if len(r.Assets) > 0 || r.Tag == "" {
+		return r
 	}
-	return rel, nil
+	download := webBase + "/" + repo + "/releases/download/" + r.Tag + "/"
+	for _, name := range []string{InstallerName(r.Tag), archAsset(r.Tag), debAsset(r.Tag), rpmAsset(r.Tag), sumsAsset} {
+		r.Assets = append(r.Assets, Asset{Name: name, URL: download + name})
+	}
+	return r
 }

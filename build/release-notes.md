@@ -1,5 +1,10 @@
 Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.74.
 
+New in 0.7.2:
+
+- **Fixed: "Update now" failed with "the release has no file for this system" after the app was restarted.** The app remembered the newest version it had seen, but not that release's files, so updating failed until the next check two hours later. It now finds the files from the version number. If you are on 0.7.0 or 0.7.1 and hit this, turn **Check for updates** off and on again, then update.
+- **The update button only updates the app, and says so.** It is now called **Update app**. The dongle firmware is never flashed from here; when a newer firmware is out, About says so and **Firmware page** opens it, so you can flash it yourself.
+
 New in 0.7.1:
 
 - **Fixed: the Game Mode toggle could not be found.** It only appeared while the output was already AAC-ELD and playing, so it was almost never there. The Game mode switch in the settings window and the Game mode item in the tray menu are now always shown while the dongle is connected. Turning it on switches the output to AAC-ELD if it is not already, and turns Game Mode on as soon as playback starts, even with the window hidden. The row says what it is waiting for, and turning it off leaves the codec as it is.
