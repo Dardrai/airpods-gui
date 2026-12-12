@@ -318,7 +318,7 @@ var english = map[string]string{
 	"device.releasedAutoHint":   "Released until you reconnect. Under the Automatic reconnect policy a dongle restart takes the AirPods back.",
 	// Updates.
 	"app.updates":               "Check for updates",
-	"app.updatesHint":           "Asks GitHub for the newest release every two hours. Nothing about you or your AirPods is sent.",
+	"app.updatesHint":           "Asks GitHub for the newest release every two hours.",
 	"update.checkNow":           "Check now",
 	"update.page":               "Release page",
 	"update.install":            "Update app",

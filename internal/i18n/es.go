@@ -318,7 +318,7 @@ var spanish = map[string]string{
 	"device.releasedAutoHint":   "Liberados hasta que vuelvas a conectarlos. Con la reconexión automática, un reinicio del adaptador recupera los AirPods.",
 	// Updates.
 	"app.updates":               "Buscar actualizaciones",
-	"app.updatesHint":           "Pregunta a GitHub por la versión más reciente cada dos horas. No se envía nada sobre ti ni tus AirPods.",
+	"app.updatesHint":           "Pregunta a GitHub por la versión más reciente cada dos horas.",
 	"update.checkNow":           "Comprobar ahora",
 	"update.page":               "Página de la versión",
 	"update.install":            "Actualizar la app",

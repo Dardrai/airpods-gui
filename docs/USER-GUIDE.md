@@ -480,28 +480,6 @@ On by default. System notifications for:
 Off by default, and only usable with Notifications on. Tells you when the mode changes on the AirPods themselves, such as
 when you press the stem. Changes made in this app do not notify.
 
-### Check for updates
-
-Off by default: until you turn it on, the app never goes online. Turned on, it asks GitHub for the newest release of
-this app every two hours, and at startup if that long has passed, with no account and nothing about you, your computer or your AirPods. About then shows
-`Up to date.` or `Version … is available.`, and a newer version is announced once with a notification, if
-[Notifications](#notifications) are on. **Check now** asks again at once.
-
-On Windows, a copy set up by the installer also shows **Update app**. It downloads the new installer from the release,
-checks it against the release's `SHA256SUMS`, and runs it. The app closes, is replaced, and starts again; your settings and
-your choice of Start with the system stay. A plain exe started from elsewhere only gets **Release page**.
-
-The same check looks for new dongle firmware at the firmware's own releases. Dongle firmware with the version report
-shows its version under About in the `...` panel, and in [Diagnostics](#diagnostics), as **Dongle firmware**; when a newer release is out, About says
-`Dongle firmware … is available. This app does not update the dongle: flash it from the firmware page.` with **Firmware page**, and a notification tells once. Older firmware shows `not reported`,
-and About only names the latest release. **Update app** only ever updates this app, never the dongle. Download the UF2 from that page and follow
-the firmware's own steps.
-
-On Linux, a copy installed from the app's Arch, Debian/Ubuntu or Fedora/openSUSE package also shows **Update app**. It
-downloads the matching package, checks it against `SHA256SUMS`, and installs it with your package manager through
-`pkexec`, so your desktop asks for your password. Then the app starts again. Closing the password prompt installs
-nothing. A plain binary only gets **Release page**.
-
 ### Experimental features
 
 Off by default. Shows the [experimental sections](#experimental-sections) for models that have them.
@@ -528,11 +506,33 @@ about 1 MB each. If the app crashes, it writes the log to `crash.log` in the sam
 
 ### Connection and About
 
-The panel repeats the [Connection](#connection) actions and adds **Show batteries**. About shows the version.
+The panel repeats the [Connection](#connection) actions and adds **Show batteries**. About shows the app version, the dongle firmware version and, right under them, [Check for updates](#check-for-updates).
 
 **Model catalog** shows what the catalog lists for the reported model: each feature with yes or no, and each control with the
 setting that reads it, the same as `airpods info --capabilities`. This is the catalog, not a report from your AirPods, and
 firmware can narrow it.
+
+### Check for updates
+
+Under About, next to the app and dongle firmware versions. Off by default: until you turn it on, the app never goes online. Turned on, it asks GitHub for the newest release of
+this app every two hours, and at startup if that long has passed, with no account and nothing about you, your computer or your AirPods. About then shows
+`Up to date.` or `Version … is available.`, and a newer version is announced once with a notification, if
+[Notifications](#notifications) are on. **Check now** asks again at once.
+
+On Windows, a copy set up by the installer also shows **Update app**. It downloads the new installer from the release,
+checks it against the release's `SHA256SUMS`, and runs it. The app closes, is replaced, and starts again; your settings and
+your choice of Start with the system stay. A plain exe started from elsewhere only gets **Release page**.
+
+The same check looks for new dongle firmware at the firmware's own releases. Dongle firmware with the version report
+shows its version under About in the `...` panel, and in [Diagnostics](#diagnostics), as **Dongle firmware**; when a newer release is out, About says
+`Dongle firmware … is available. This app does not update the dongle: flash it from the firmware page.` with **Firmware page**, and a notification tells once. Older firmware shows `not reported`,
+and About only names the latest release. **Update app** only ever updates this app, never the dongle. Download the UF2 from that page and follow
+the firmware's own steps.
+
+On Linux, a copy installed from the app's Arch, Debian/Ubuntu or Fedora/openSUSE package also shows **Update app**. It
+downloads the matching package, checks it against `SHA256SUMS`, and installs it with your package manager through
+`pkexec`, so your desktop asks for your password. Then the app starts again. Closing the password prompt installs
+nothing. A plain binary only gets **Release page**.
 
 ## Experimental sections
 

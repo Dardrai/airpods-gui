@@ -318,7 +318,7 @@ var french = map[string]string{
 	"device.releasedAutoHint":   "Libérés jusqu'à la reconnexion. En reconnexion automatique, un redémarrage du dongle reprend les AirPods.",
 	// Updates.
 	"app.updates":               "Rechercher les mises à jour",
-	"app.updatesHint":           "Demande à GitHub la dernière version toutes les deux heures. Rien sur vous ni sur vos AirPods n'est envoyé.",
+	"app.updatesHint":           "Demande à GitHub la dernière version toutes les deux heures.",
 	"update.checkNow":           "Vérifier",
 	"update.page":               "Page de la version",
 	"update.install":            "Mettre à jour l'app",

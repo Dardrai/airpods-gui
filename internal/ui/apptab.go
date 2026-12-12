@@ -158,7 +158,6 @@ func newAppTab(w *Window) *appTab {
 			t.w.showFirmware()
 		})
 		t.updates.Checked = controls.UpdatesEnabled()
-		rows.add(w.optionRow("app.updates", "app.updatesHint", t.updates))
 		t.updateText = smallLabel("")
 		t.updateCheck = w.button("update.checkNow", controls.CheckUpdates)
 		t.updatePage = w.button("update.page", controls.OpenRelease)
@@ -169,7 +168,8 @@ func newAppTab(w *Window) *appTab {
 		t.updateBox = container.New(tightLayout{}, tight(t.updateText),
 			container.NewHBox(layout.NewSpacer(), t.updateCheck, t.updatePage, t.updateInstall),
 			tight(t.firmwareText), container.NewHBox(layout.NewSpacer(), t.firmwarePage))
-		about = append(about, t.updateBox)
+		// Next to the versions it checks, rather than among the settings.
+		about = append(about, w.optionRow("app.updates", "app.updatesHint", t.updates), t.updateBox)
 		w.bind(t.showUpdate)
 	}
 	about = append(about, tight(w.small("app.aboutText")), w.optionRow("app.catalog", "app.catalogHint", t.catalog))

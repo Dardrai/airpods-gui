@@ -1,5 +1,9 @@
 Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.74.
 
+New in 0.7.3:
+
+- **Check for updates moved to About**, right under the app version and the dongle firmware version, with the update status and buttons below it. It used to sit among the settings, far from the versions it checks. Its hint is shorter.
+
 New in 0.7.2:
 
 - **Fixed: "Update now" failed with "the release has no file for this system" after the app was restarted.** The app remembered the newest version it had seen, but not that release's files, so updating failed until the next check two hours later. It now finds the files from the version number. If you are on 0.7.0 or 0.7.1 and hit this, turn **Check for updates** off and on again, then update.

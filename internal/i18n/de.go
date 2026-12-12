@@ -318,7 +318,7 @@ var german = map[string]string{
 	"device.releasedAutoHint":   "Freigegeben, bis neu verbunden wird. Mit der Wiederverbindung Automatisch holt ein Neustart des Dongles die AirPods zurück.",
 	// Updates.
 	"app.updates":               "Nach Updates suchen",
-	"app.updatesHint":           "Fragt GitHub alle zwei Stunden nach der neuesten Version. Nichts über dich oder deine AirPods wird gesendet.",
+	"app.updatesHint":           "Fragt GitHub alle zwei Stunden nach der neuesten Version.",
 	"update.checkNow":           "Jetzt prüfen",
 	"update.page":               "Release-Seite",
 	"update.install":            "App aktualisieren",
