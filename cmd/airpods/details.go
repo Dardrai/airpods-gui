@@ -74,7 +74,7 @@ func statusDetails(status dongle.Status, serial string) jsonDetails {
 		DongleSerial: nullable(serial),
 		NoiseControl: "unknown",
 		InUse:        []string{},
-		Capabilities: append([]string{}, dongle.CapabilityNames(status.Capabilities)...),
+		Capabilities: append([]string{}, dongle.CapabilityNames(status.StableCapabilities())...),
 		Left:         batteryDetail(status, 1, status.BatteryLeft, status.AgeLeft),
 		Right:        batteryDetail(status, 2, status.BatteryRight, status.AgeRight),
 		Case:         batteryDetail(status, 4, status.BatteryCase, status.AgeCase),

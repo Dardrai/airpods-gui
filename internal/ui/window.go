@@ -96,6 +96,7 @@ type Window struct {
 	device   *deviceTab
 	settings *settingsTab
 	audio    *audioTab
+	charge   *chargeCard
 	nearby   *nearbyTab
 	diag     *diagTab
 	about    *appTab
@@ -183,6 +184,7 @@ func New(opts Options) *Window {
 	w.header = newPageHeader(func() { w.menu.open() })
 	w.settings = newSettingsTab(w)
 	w.device = newDeviceTab(w)
+	w.charge = newChargeCard(w)
 	w.audio = newAudioTab(w)
 	w.nearby = newNearbyTab(w)
 	w.diag = newDiagTab(w)
@@ -195,7 +197,7 @@ func New(opts Options) *Window {
 	w.buildSections()
 	w.extras = container.New(tightLayout{})
 	// What the AirPods' own settings page has comes first; the rest needs the experimental switch.
-	w.page = container.New(tightLayout{}, w.header.content, w.settings.content, w.audio.gameModeCard, w.device.about, w.device.leave,
+	w.page = container.New(tightLayout{}, w.header.content, w.settings.content, w.charge.content, w.audio.gameModeCard, w.device.about, w.device.leave,
 		w.settings.experiments, w.playbackRow.object, w.nearbyRow.object, w.connectionRow.object, w.diagnosticsRow.object,
 		w.extras, w.hardwareRow.object)
 	w.scroll = container.NewVScroll(container.New(columnLayout{}, container.New(insetLayout{top: 15, bottom: 32}, w.page)))
@@ -297,6 +299,7 @@ func (w *Window) AddSection(title, subtitle string, body fyne.CanvasObject, show
 // gate applies each section's rule. It moves nothing unless a rule's answer changed, so
 // it is safe on every status poll.
 func (w *Window) gate() {
+	w.charge.update()
 	changed := false
 	for _, entry := range w.sections {
 		on := entry.show()
@@ -562,7 +565,7 @@ func (w *Window) AllowOffRequested() *bool { return w.settings.allowOffRequested
 func (w *Window) Update(st device.State) {
 	refit := st.Present != w.state.Present
 	// A mode or capability the status gained means the AirPods just reported something.
-	moved := st.Status.ANC != w.state.Status.ANC || st.Status.Capabilities != w.state.Status.Capabilities
+	moved := st.Status.ANC != w.state.Status.ANC || st.Status.StableCapabilities() != w.state.Status.StableCapabilities()
 	peerChanged := st.Status.Peer != w.state.Status.Peer
 	w.followRelease(st)
 	w.followTakeover(st)

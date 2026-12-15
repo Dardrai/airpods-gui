@@ -52,7 +52,7 @@ func runCommand(args []string, stdout, stderr io.Writer, env environment) int {
 	}
 	command, _ := ns.String("command")
 	if ns.Bool("json") && !jsonAllowed(command, ns) {
-		return cliutil.Finish(cli.Error("--json works only with status, settings, get, list, info and the read commands of hearing, hardware and experimental"), stdout, stderr)
+		return cliutil.Finish(cli.Error("--json works only with status, settings, get, list, info, battery and the read commands of hearing, hardware and experimental"), stdout, stderr)
 	}
 	if command == "help" {
 		return runHelp(cli, ns, stdout, stderr)
@@ -167,6 +167,15 @@ func executeBuiltin(client *dongle.Client, command string, ns argparse.Namespace
 		failure = runReconnectPolicy(client, word, given, stdout, stderr)
 	case "firmware":
 		failure = runFirmware(client, stdout)
+	case "battery":
+		failure = runBattery(client, ns.Bool("json"), stdout)
+	case "game-buffer":
+		word, given := ns.String("milliseconds")
+		failure = runGameBuffer(client, word, given, stdout)
+	case "restart-audio":
+		failure = runRestartAudio(client, stdout)
+	case "charge-to-full":
+		failure = runChargeToFull(client, stdout)
 	default:
 		failure = execute(client, command, ns, encoded, stdout)
 	}
@@ -333,7 +342,7 @@ func settingsView(client *dongle.Client, settings *dongle.SettingsClient) (model
 }
 
 // jsonCommands are the commands --json applies to.
-var jsonCommands = map[string]bool{"status": true, "settings": true, "get": true, "list": true, "info": true}
+var jsonCommands = map[string]bool{"status": true, "settings": true, "get": true, "list": true, "info": true, "battery": true}
 
 // jsonAllowed also knows the read subcommands of the command groups.
 func jsonAllowed(command string, ns argparse.Namespace) bool {

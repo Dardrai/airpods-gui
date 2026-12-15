@@ -23,7 +23,7 @@ It is pure Go and depends only on `golang.org/x/sys`, and imports nothing from t
 ## Dongle firmware
 
 The protocol is the one documented by the [dongle firmware](https://github.com/Ripthulhu/airpods-dongle),
-in its `docs/USB-CONTROL.md` and `docs/CONTROL-EXTENSIONS.md`. The library follows firmware 0.1.74.
+in its `docs/USB-CONTROL.md` and `docs/CONTROL-EXTENSIONS.md`. The library follows firmware 0.2.0.
 Nothing in the status report tells firmware versions from 0.1.62 on apart; the newer requests below
 are recognised by how the dongle answers them.
 
@@ -42,6 +42,18 @@ names them:
 | 0x080 | `host-volume` | USB host volume authority (not used by this library) |
 | 0x100 | `runtime-bootsel` | A BOOTSEL request may interrupt active audio |
 | 0x200 | `routing` | Routing handover: release and take back the AirPods (0.1.59 and newer) |
+| 0x400 | `airpods-update-transport` | AirPods firmware transport (not used by this library) |
+| 0x800 | `case-lid-events` | The case lid bits below are reported |
+| 0x1000 | `case-lid-open` | Live event: the case lid opened less than 1.5 s ago |
+| 0x2000 | `case-lid-closed` | Live event: the case lid closed less than 1.5 s ago |
+| 0x4000 | `conversation-duck` | Live event: Conversation Awareness is lowering playback |
+| 0x8000 | `case-lid-open-toggle` | Live event: flips with every opening of the case lid |
+
+The live events come and go on an unchanged connection. `Status.StableCapabilities` leaves them out; compare that to tell
+whether something was gained.
+
+Newer typed requests: `Client.BatteryState` (0.1.77), `Client.RestartAudio` (0.1.77), `Client.GameBuffer` and
+`Client.SetGameBuffer` (0.1.78) and `Client.ChargeToFull` (0.1.79). Older firmware answers them as unsupported.
 
 Connections: since firmware 0.1.58 the dongle no longer connects to the AirPods on its own after a link
 loss or at startup. An outgoing connection needs a button press, a reconnect (opcode 1) or a routing

@@ -21,10 +21,24 @@ const (
 	CapHostVolume     uint16 = 0x080 // USB host volume authority (kinds 16, 17)
 	CapRuntimeBootsel uint16 = 0x100 // a BOOTSEL request may interrupt active audio
 	CapRouting        uint16 = 0x200 // explicit routing handover (kinds 20, 21)
+
+	CapAirPodsUpdateTransport uint16 = 0x400 // AirPods firmware transport (kind 26), not used by this library
+	CapCaseLidEvents          uint16 = 0x800 // the two lid bits and the toggle below are reported
+
+	// The rest are live events that share the capability field; see Status.StableCapabilities.
+	CapCaseLidOpen       uint16 = 0x1000 // the case lid opened less than 1.5 s ago
+	CapCaseLidClosed     uint16 = 0x2000 // the case lid closed less than 1.5 s ago
+	CapConversationDuck  uint16 = 0x4000 // Conversation Awareness is lowering playback
+	CapCaseLidOpenToggle uint16 = 0x8000 // flips with every opening of the case lid
 )
 
+// liveEventCapabilities are the bits of the capability field that come and go while nothing
+// about the dongle or the connection changes (firmware 0.1.77 and newer).
+const liveEventCapabilities = CapCaseLidOpen | CapCaseLidClosed | CapConversationDuck | CapCaseLidOpenToggle
+
 var capabilityNames = [...]string{"control", "listening", "pair-phone", "raw-transport", "typed-rpc",
-	"lease", "per-component", "host-volume", "runtime-bootsel", "routing"}
+	"lease", "per-component", "host-volume", "runtime-bootsel", "routing", "airpods-update-transport", "case-lid-events",
+	"case-lid-open", "case-lid-closed", "conversation-duck", "case-lid-open-toggle"}
 
 // CapabilityNames names every bit set in capabilities, lowest first. A bit without a
 // name is shown as its hex value.
@@ -113,6 +127,11 @@ func DecodeStatus(raw [hid.ReportSize]byte) Status {
 
 // Has reports whether every given capability bit is advertised.
 func (s Status) Has(capability uint16) bool { return s.Capabilities&capability == capability }
+
+// StableCapabilities are the capability bits without the live events, such as the case lid or
+// Conversation Awareness, that newer firmware reports in the same field. Compare these to tell
+// whether the dongle or the AirPods gained an ability.
+func (s Status) StableCapabilities() uint16 { return s.Capabilities &^ liveEventCapabilities }
 
 // Selected reports whether the dongle has a saved AirPods pair to reconnect to.
 func (s Status) Selected() bool { return s.Peer != [6]byte{} }

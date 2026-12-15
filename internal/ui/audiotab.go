@@ -63,6 +63,8 @@ type audioTab struct {
 	gameModeCard   fyne.CanvasObject
 	gameModeRow    *optionRow
 	gameModeOnPage *Switch
+	// tools are the rows newer firmware adds to that card.
+	tools *streamTools
 	// lastRead is when the last audio state read started, for following Game Mode.
 	lastRead time.Time
 
@@ -126,9 +128,10 @@ func newAudioTab(w *Window) *audioTab {
 		}
 	})
 	t.gameModeRow = w.optionRow("audio.gameMode", "", t.gameModeOnPage)
+	t.tools = newStreamTools(w)
 	caption, head := captionText("")
 	w.bind(func() { caption.SetText(i18n.T("section.playback")) })
-	t.gameModeCard = container.New(tightLayout{}, head, card(newStack(t.gameModeRow)), gap(sectionGap))
+	t.gameModeCard = container.New(tightLayout{}, head, card(newStack(t.gameModeRow, t.tools.rows[0], t.tools.rows[1])), gap(sectionGap))
 	t.gameModeCard.Hide()
 	t.showGameModePhase()
 	t.content = newStack(
@@ -212,6 +215,7 @@ func (t *audioTab) updateEnabled() {
 	setEnabled(t.apply, usable)
 	enableWidget(t.gameMode, usable)
 	enableWidget(t.gameModeOnPage, usable)
+	t.tools.follow()
 	t.showGameModeCard()
 	t.showGameModePhase()
 	if t.w.opts.OnGameMode != nil {
@@ -303,8 +307,11 @@ func (t *audioTab) read() {
 	t.reading = true
 	t.lastRead = t.w.now()
 	var state dongle.AudioState
+	askBuffer, buffer, bufferErr := !t.tools.asked, byte(0), error(nil)
 	t.w.owner.Submit(func(c *dongle.Client) (err error) {
-		state, err = c.AudioState()
+		if state, err = c.AudioState(); err == nil && askBuffer {
+			buffer, bufferErr = c.GameBuffer()
+		}
 		return err
 	}, func(err error) {
 		t.w.do(func() {
@@ -314,6 +321,9 @@ func (t *audioTab) read() {
 				return
 			}
 			t.show(state)
+			if askBuffer {
+				t.tools.answered(buffer, bufferErr)
+			}
 		})
 	})
 }

@@ -55,6 +55,7 @@ func buildCompletionTable() completionTable {
 			{"experimental loud-sound-reduction set", []string{"on", "off"}},
 			{"experimental eq", []string{"show", "set"}},
 			{"reconnect-policy", []string{"manual", "auto"}},
+			{"game-buffer", gameBufferWords()},
 			{"hardware", []string{"status", "data", "check"}},
 			{"hearing media-assist", []string{"on", "off"}},
 		},

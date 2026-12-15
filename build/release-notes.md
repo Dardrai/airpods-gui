@@ -1,4 +1,14 @@
-Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.1.74.
+Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.2.0.
+
+New in 0.8.0:
+
+This release catches up with dongle firmware 0.2.0. Older dongle firmware keeps working; what it lacks is hidden in the app and explained by the command.
+
+- **Game mode buffer:** choose 15, 30 or 60 ms under Game mode, or with `airpods game-buffer`. 60 ms is the default and the steadiest, 15 ms has the least delay. The dongle saves it only while nothing is playing. Needs firmware 0.1.78.
+- **Restart audio:** a button under Game mode, and `airpods restart-audio`, for AAC-ELD sound that keeps glitching. Use it while music is playing and the microphone is off.
+- **Charge to full once:** asks AirPods Pro 3 on AirPods firmware 9B47 to charge past the optimized limit within four hours, in the app or with `airpods charge-to-full`. Needs firmware 0.1.79. The AirPods do not confirm it.
+- **`airpods battery`** shows the AirPods' own battery report, with the reason when a charge is held at a limit.
+- **Fixed: needless settings reads with new firmware.** It reports the case lid and Conversation Awareness in the status, and the app took each change for a new ability of the AirPods.
 
 New in 0.7.3:
 

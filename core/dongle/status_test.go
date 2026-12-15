@@ -73,13 +73,29 @@ func TestCapabilityNames(t *testing.T) {
 	if got != want {
 		t.Errorf("got %s", got)
 	}
-	if got := strings.Join(CapabilityNames(CapTypedRPC|CapRouting|0x8000), ","); got != "typed-rpc,routing,0x8000" {
+	if got := strings.Join(CapabilityNames(CapTypedRPC|CapRouting|CapCaseLidOpenToggle), ","); got != "typed-rpc,routing,case-lid-open-toggle" {
 		t.Errorf("got %s", got)
+	}
+	if got := len(CapabilityNames(0xffff)); got != 16 {
+		t.Errorf("%d names for 16 bits", got)
 	}
 	if CapabilityNames(0) != nil {
 		t.Error("names for no bits")
 	}
 	if CapRawTransport != 0x08 || CapTypedRPC != 0x10 || CapHostVolume != 0x80 || CapRuntimeBootsel != 0x100 || CapRouting != 0x200 {
 		t.Error("bit values moved")
+	}
+}
+
+// The case lid and Conversation Awareness share the capability field; they are not abilities.
+func TestStableCapabilitiesLeaveOutLiveEvents(t *testing.T) {
+	quiet := Status{Capabilities: CapTypedRPC | CapCaseLidEvents | CapAirPodsUpdateTransport}
+	for _, event := range []uint16{CapCaseLidOpen, CapCaseLidClosed, CapConversationDuck, CapCaseLidOpenToggle} {
+		if got := (Status{Capabilities: quiet.Capabilities | event}).StableCapabilities(); got != quiet.StableCapabilities() {
+			t.Errorf("event %#x moved the capabilities to %#x", event, got)
+		}
+	}
+	if quiet.StableCapabilities() != quiet.Capabilities {
+		t.Error("a lasting capability was dropped")
 	}
 }

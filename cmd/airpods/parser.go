@@ -42,7 +42,7 @@ func settingNames() []string {
 }
 
 // extraCommands are the subcommands beyond get/set/status/settings/help.
-var extraCommands = []string{"reconnect", "connect", "pair", "pair-phone", "disconnect", "reconnect-policy", "firmware"}
+var extraCommands = []string{"reconnect", "connect", "pair", "pair-phone", "disconnect", "reconnect-policy", "firmware", "battery", "game-buffer", "restart-audio", "charge-to-full"}
 
 func buildParser() *argparse.Parser {
 	sub := func(name string, positionals ...*argparse.Action) *argparse.Parser {
@@ -166,6 +166,7 @@ func buildParser() *argparse.Parser {
 	parsers["diag"] = diagParser()
 	parsers["pair"] = sub("pair", yes())
 	parsers["reconnect-policy"] = sub("reconnect-policy", &argparse.Action{Kind: argparse.Store, Dest: "policy", Nargs: argparse.NargsOptional, Choices: []string{"manual", "auto"}})
+	parsers["game-buffer"] = sub("game-buffer", &argparse.Action{Kind: argparse.Store, Dest: "milliseconds", Nargs: argparse.NargsOptional, Choices: gameBufferWords()})
 	top := helpTexts[""]
 	return &argparse.Parser{
 		Prog:       "airpods",

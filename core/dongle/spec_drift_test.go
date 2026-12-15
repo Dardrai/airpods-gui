@@ -34,6 +34,11 @@ var specFeatureNameForKind = map[string]string{
 	"kindSetDiagnosticBleScan":   "set_diagnostic_ble_scan",
 	"kindEnableAacEldInspection": "enable_aac_eld_inspection",
 	"kindReadPhysicalVolume":     "read_physical_volume",
+
+	"kindRestartAudio": "restart_audio",
+	"kindBatteryState": "read_battery_state",
+	"kindGameBuffer":   "game_buffer",
+	"kindChargeToFull": "charge_to_full",
 }
 
 // specCapabilityNameForBit maps every exported Go capability constant to its name in the spec.
@@ -48,6 +53,13 @@ var specCapabilityNameForBit = map[string]string{
 	"CapHostVolume":     "usb_host_volume_authority",
 	"CapRuntimeBootsel": "active_audio_runtime_update",
 	"CapRouting":        "explicit_routing_handover",
+
+	"CapAirPodsUpdateTransport": "airpods_update_transport",
+	"CapCaseLidEvents":          "case_lid_events",
+	"CapCaseLidOpen":            "case_lid_open",
+	"CapCaseLidClosed":          "case_lid_closed",
+	"CapConversationDuck":       "conversation_duck",
+	"CapCaseLidOpenToggle":      "case_lid_open_toggle",
 }
 
 type specNamedValue struct {

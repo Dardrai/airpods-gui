@@ -187,6 +187,15 @@ type Config struct {
 	// LegacySnapshotOnly answers the extended settings snapshot [2 1] as malformed and refuses
 	// writes of en352-protection and gain-swipe, as firmware before 0.1.64 does.
 	LegacySnapshotOnly bool `json:"legacy_snapshot_only"`
+
+	// GameBuffer is the saved Game Mode receiver buffer of kind 29 in milliseconds: 15, 30 or
+	// 60. 0 refuses kind 29 as unsupported, as firmware before 0.1.78 does.
+	GameBuffer byte `json:"game_buffer"`
+	// GameBufferWriteLost answers a save with the old value.
+	GameBufferWriteLost bool `json:"game_buffer_write_lost"`
+	// AudioRestartPhases are the phases kind 27 reports, one per request, staying at the last.
+	// Empty refuses kind 27 as unsupported, as firmware before 0.1.77 does.
+	AudioRestartPhases Hex `json:"audio_restart_phases"`
 }
 
 // CachedReport is one kept report: how old it is, its reception revision and its packet.
@@ -271,6 +280,9 @@ type Device struct {
 	allowOffGeneration uint32
 
 	routing routingState
+
+	restartToken []byte // the request ID of the last audio restart
+	restartStep  int
 
 	policyFailed bool // a policy save failed; the policy reads as unsupported
 }
@@ -736,6 +748,10 @@ func (d *Device) respond() ([]byte, byte) {
 		return d.reconnectPolicy(request)
 	case 24:
 		return d.firmwareInfo(request)
+	case 27:
+		return d.restartAudio(request)
+	case 29:
+		return d.gameBuffer(request)
 	case 3, 4, 9:
 		return defaultAudio(), 0
 	case 5:

@@ -30,7 +30,7 @@ The app:
 - Listening mode, with the Adaptive strength on the same control.
 - Every AirPods setting your model has, including EN 352 protection (Pro 3) and Gain swipe (Pro 2 and 3) on dongle
   firmware 0.1.64 or newer. A value the AirPods have not reported shows as a dash, never a guess.
-- Codec, bitrate and game mode, a nearby finder, pairing and diagnostics: counters, setting report ages, status as JSON
+- Codec, bitrate, game mode and its buffer, a restart for glitching audio, a nearby finder, pairing and diagnostics: counters, setting report ages, status as JSON
   and a capture to file.
 - A choice between several dongles.
 - Auto-pause, off by default: pauses your media player when an AirPod leaves your ear, and resumes it when the AirPod
@@ -49,7 +49,7 @@ The command line tool does the same from a terminal, except what only a desktop 
 - Read 25 AirPods settings with the age of each report, and change one and wait for the AirPods to confirm it. Sent,
   confirmed and not confirmed are kept apart, and each has its own output and exit code.
 - Connect, reconnect, disconnect while keeping the pairing, pair, and the dongle's reconnect policy.
-- Codec, bitrate, game mode, the nearby finder, the performance counters and the dongle firmware version.
+- Codec, bitrate, game mode and its buffer, an audio restart, the AirPods' own battery report, the nearby finder, the performance counters and the dongle firmware version.
 - JSON output with a documented schema for scripts, and completion for bash, zsh, fish and PowerShell.
 - `airpods diag` captures audio, phone and radio diagnostics to a file.
 - Hearing, hardware checks and, behind `--experimental`, Custom Transparency, Loud Sound Reduction, EQ and rename.
@@ -77,7 +77,7 @@ earlier version, it stays on. See [Auto-pause](docs/USER-GUIDE.md#auto-pause).
 - The command line tool, on Linux with a real dongle: `airpods status` and reading settings. Writes (`airpods set`) are
   being tested on a real dongle now. Expect rough edges.
 - No real-dongle results are recorded yet for `connect`, `reconnect`, `reconnect-policy`, `pair`, `pair-phone`,
-  `disconnect`, `diag`, `list`, `audio`, `game`, `nearby`, `perf`, `connect-automatically`, `allow-auto-connect`,
+  `disconnect`, `diag`, `list`, `audio`, `game`, `game-buffer`, `restart-audio`, `battery`, `charge-to-full`, `nearby`, `perf`, `connect-automatically`, `allow-auto-connect`,
   `en352-protection` or `gain-swipe`.
 - Windows: not run. The exes and the installer are built, but have not been started on real Windows. The installer's
   choice between the app and the command line tool, and its PATH entry, have run under Wine only.

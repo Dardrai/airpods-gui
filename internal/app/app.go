@@ -436,7 +436,7 @@ func (a *App) apply(st device.State) {
 	// the metadata they send at the same time need not wait for the backoff.
 	// The backoff starts over as well: tries made before the AirPods had anything to say
 	// must not stretch the wait for a report that is now on its way.
-	if st.Status.ANC != a.state.Status.ANC || st.Status.Capabilities != a.state.Status.Capabilities {
+	if st.Status.ANC != a.state.Status.ANC || st.Status.StableCapabilities() != a.state.Status.StableCapabilities() {
 		a.info.failures, a.info.nextTry = 0, time.Time{}
 	}
 	previous := a.state

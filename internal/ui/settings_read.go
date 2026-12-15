@@ -207,6 +207,7 @@ func (t *settingsTab) publishReports(records map[byte]dongle.Record) {
 	for control, record := range records {
 		t.reported[control] = record.Value
 	}
+	t.w.charge.update()
 	if t.w.opts.OnReports != nil {
 		t.w.opts.OnReports(t.reported)
 	}

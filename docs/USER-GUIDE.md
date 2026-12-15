@@ -245,10 +245,18 @@ that serves settings. It cannot change while the microphone is in use, or while 
 | Variable bitrate | AAC-ELD only |
 | Apply codec and bitrate | Sends the codec, bitrate and variable bitrate together. This can restart the audio link, so sound may drop for a moment |
 | Game mode | Turns the dongle's game mode on or off. It can only be used if the dongle supports it |
+| Game mode buffer | How much audio the AirPods hold in game mode: 15, 30 or 60 ms. 60 is the default and the steadiest, 15 has the least delay. The dongle saves it only while nothing is playing; close the player if it stays busy. Dongle firmware 0.1.78 or newer |
+| Restart audio | Restarts AAC-ELD audio once, for sound that keeps glitching. It can be used while music is playing in AAC-ELD and the microphone is off |
 | Game mode status | What the dongle reports: Off, Waiting for playback (requested, and sent once audio plays), Unconfirmed (sent, not yet confirmed by the AirPods), On, Failed, Unsupported or Turning off. `Not supported` means this dongle has no game mode |
 
 A change that the dongle refused did not apply. A change with no answer shows `sent`, because the link can restart
 before the reply arrives; Active and Requested show what really happened.
+
+## Charge to full once
+
+Shown for AirPods Pro 3 on AirPods firmware 9B47 while **Optimized charging** is on, with dongle firmware 0.1.79 or newer.
+**Charge to full** asks the AirPods to charge past the optimized limit within the next four hours. Optimized charging stays
+on. The AirPods do not confirm the request, so watch the battery level.
 
 ## Find nearby
 

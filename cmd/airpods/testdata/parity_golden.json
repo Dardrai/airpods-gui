@@ -172,7 +172,7 @@
    "--bogus"
   ],
   "stdout": "",
-  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,diag} ...\nairpods: error: unrecognized arguments: --bogus\n",
+  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --bogus\n",
   "exit": 2,
   "ops": 0,
   "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -328,7 +328,7 @@
    "off"
   ],
   "stdout": "",
-  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,diag} ...\nairpods: error: --json works only with status, settings, get, list, info and the read commands of hearing, hardware and experimental\n",
+  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: --json works only with status, settings, get, list, info, battery and the read commands of hearing, hardware and experimental\n",
   "exit": 2,
   "ops": 0,
   "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1397,7 +1397,7 @@
    "--yes"
   ],
   "stdout": "",
-  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,diag} ...\nairpods: error: --json works only with status, settings, get, list, info and the read commands of hearing, hardware and experimental\n",
+  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: --json works only with status, settings, get, list, info, battery and the read commands of hearing, hardware and experimental\n",
   "exit": 2,
   "ops": 0,
   "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -1720,7 +1720,7 @@
    "--buds-in-case"
   ],
   "stdout": "",
-  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,diag} ...\nairpods: error: --json works only with status, settings, get, list, info and the read commands of hearing, hardware and experimental\n",
+  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: --json works only with status, settings, get, list, info, battery and the read commands of hearing, hardware and experimental\n",
   "exit": 2,
   "ops": 0,
   "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2479,7 +2479,7 @@
    "x"
   ],
   "stdout": "",
-  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,diag} ...\nairpods: error: --json works only with status, settings, get, list, info and the read commands of hearing, hardware and experimental\n",
+  "stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: --json works only with status, settings, get, list, info, battery and the read commands of hearing, hardware and experimental\n",
   "exit": 2,
   "ops": 0,
   "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

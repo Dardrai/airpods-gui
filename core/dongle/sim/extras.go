@@ -70,7 +70,10 @@ func Demo() Config {
 	cfg.Exchange = pair.Server.Handle
 	cfg.Cached = pair.Slots
 	cfg.OnAAP = pair.onAAP
-	cfg.Replies = map[byte]Hex{3: audio, 4: audio, 5: performance, 7: nearby, 9: audio}
+	cfg.Replies = map[byte]Hex{3: audio, 4: audio, 5: performance, 7: nearby, 9: audio,
+		28: BatteryReport([2]byte{80, 2}, [2]byte{75, 1}, [2]byte{40, 2}), 33: {3}}
+	cfg.GameBuffer = 60
+	cfg.AudioRestartPhases = Hex{1, 2, 3, 4}
 	return cfg
 }
 
