@@ -11,7 +11,7 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tag=${FYNE_CROSS_TAG:-v1.3.4}
 # The Go that builds, tests and scans everything, newer than the image's own Go 1.26.10. The go
 # command downloads it into the module cache once, checked against the checksum database.
-go_toolchain=${GO_TOOLCHAIN:-go1.26.11}
+go_toolchain=${GO_TOOLCHAIN:-go1.26.12}
 winres=github.com/tc-hib/go-winres@v0.3.3
 govulncheck=golang.org/x/vuln/cmd/govulncheck@v1.9.0
 nfpm_image=docker.io/goreleaser/nfpm:v2.48.0

@@ -1,5 +1,9 @@
 Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.2.0.
 
+New in 0.8.1:
+
+- **Built with Go 1.26.12**, which fixes three vulnerabilities in the network code the update check uses. The release check stopped 0.7.3 and 0.8.0 because of them, so neither was published; this release has everything from both.
+
 New in 0.8.0:
 
 This release catches up with dongle firmware 0.2.0. Older dongle firmware keeps working; what it lacks is hidden in the app and explained by the command.
