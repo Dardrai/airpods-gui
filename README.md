@@ -77,7 +77,7 @@ earlier version, it stays on. See [Auto-pause](docs/USER-GUIDE.md#auto-pause).
 - The command line tool, on Linux with a real dongle: `airpods status` and reading settings. Writes (`airpods set`) are
   being tested on a real dongle now. Expect rough edges.
 - No real-dongle results are recorded yet for `connect`, `reconnect`, `reconnect-policy`, `pair`, `pair-phone`,
-  `disconnect`, `diag`, `list`, `audio`, `game`, `game-buffer`, `restart-audio`, `battery`, `charge-to-full`, `nearby`, `perf`, `connect-automatically`, `allow-auto-connect`,
+  `disconnect`, `diag`, `list`, `audio`, `game`, `game-buffer`, `restart-audio`, `battery`, `battery-health`, `charge-to-full`, `nearby`, `perf`, `connect-automatically`, `allow-auto-connect`,
   `en352-protection` or `gain-swipe`.
 - Windows: not run. The exes and the installer are built, but have not been started on real Windows. The installer's
   choice between the app and the command line tool, and its PATH entry, have run under Wine only.

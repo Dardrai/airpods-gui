@@ -221,7 +221,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --se 5\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --se 5\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -242,7 +242,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --sec x\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --sec x\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -282,7 +282,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --leg=1\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --leg=1\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -302,7 +302,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: extra\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: extra\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -322,7 +322,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --bogus\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --bogus\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -532,7 +532,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: -x\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: -x\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -553,7 +553,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: -- x\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: -- x\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -723,7 +723,7 @@
 }
 },
 "stdout": "",
-"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --leg\n",
+"stderr": "usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]\n               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...\nairpods: error: unrecognized arguments: --leg\n",
 "exit": 2,
 "ops": 0,
 "trace": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

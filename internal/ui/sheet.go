@@ -9,9 +9,9 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// A sheet is anything that opens over or beside the page: the ... panel, a question, a
-// notice and the Show batteries window. They share one fill, one inset and one kind of
-// title and button, so that none of them looks like a different program.
+// A sheet is anything that opens over the page: the ... panel, a question and a notice. They
+// share one fill, one inset and one kind of title and button, so that none of them looks like
+// a different program. The Show batteries window has the inset, but is the page in small.
 const (
 	sheetPadH  float32 = 16
 	sheetPadV  float32 = 12
@@ -43,40 +43,39 @@ func sheet(title, body fyne.CanvasObject, buttons ...fyne.CanvasObject) fyne.Can
 	return container.NewBorder(title, container.NewVBox(gap(8), actions), nil, nil, body)
 }
 
-// sheetFill is the sheet colour behind a sheet that is a window of its own; a sheet over
-// the page gets the same colour from the pop-up it sits in.
-type sheetFill struct {
+// windowFill is the page's background behind a sheet that is a window of its own.
+type windowFill struct {
 	widget.BaseWidget
 	content fyne.CanvasObject
 }
 
-func (s *sheetFill) CreateRenderer() fyne.WidgetRenderer {
-	return &sheetFillRenderer{s: s, back: canvas.NewRectangle(look(theme.ColorNameOverlayBackground))}
+func (s *windowFill) CreateRenderer() fyne.WidgetRenderer {
+	return &windowFillRenderer{s: s, back: canvas.NewRectangle(look(theme.ColorNameBackground))}
 }
 
-type sheetFillRenderer struct {
-	s    *sheetFill
+type windowFillRenderer struct {
+	s    *windowFill
 	back *canvas.Rectangle
 }
 
-func (r *sheetFillRenderer) Layout(size fyne.Size) {
+func (r *windowFillRenderer) Layout(size fyne.Size) {
 	r.back.Resize(size)
 	r.s.content.Resize(size)
 }
-func (r *sheetFillRenderer) MinSize() fyne.Size { return r.s.content.MinSize() }
-func (r *sheetFillRenderer) Refresh() {
-	r.back.FillColor = look(theme.ColorNameOverlayBackground)
+func (r *windowFillRenderer) MinSize() fyne.Size { return r.s.content.MinSize() }
+func (r *windowFillRenderer) Refresh() {
+	r.back.FillColor = look(theme.ColorNameBackground)
 	r.back.Refresh()
 	r.s.content.Refresh()
 }
-func (r *sheetFillRenderer) Objects() []fyne.CanvasObject {
+func (r *windowFillRenderer) Objects() []fyne.CanvasObject {
 	return []fyne.CanvasObject{r.back, r.s.content}
 }
-func (r *sheetFillRenderer) Destroy() {}
+func (r *windowFillRenderer) Destroy() {}
 
 // WindowSheet is the content of a sheet that is a window of its own, such as Show batteries.
-func WindowSheet(title, body fyne.CanvasObject, buttons ...fyne.CanvasObject) fyne.CanvasObject {
-	s := &sheetFill{content: sheetInset(sheet(title, body, buttons...))}
+func WindowSheet(content fyne.CanvasObject) fyne.CanvasObject {
+	s := &windowFill{content: sheetInset(content)}
 	s.ExtendBaseWidget(s)
 	return s
 }

@@ -25,15 +25,18 @@ type PopupContent interface {
 	Update(st device.State, view model.View)
 }
 
-// PopupWindow returns what makes the small borderless batteries window, or nil when the
-// driver has no such window.
+// PopupWindow returns what makes the small batteries window, or nil when the driver has no
+// windows of its own. It has a title bar: a borderless window cannot be moved, and on Wayland
+// the app cannot place it either.
 func PopupWindow(app fyne.App) func() fyne.Window {
-	drv, ok := app.Driver().(desktop.Driver)
-	if !ok {
+	if _, ok := app.Driver().(desktop.Driver); !ok {
 		return nil
 	}
 	return func() fyne.Window {
-		win := drv.CreateSplashWindow()
+		win := app.NewWindow("AirPods")
+		win.SetPadded(false)
+		win.SetFixedSize(true)
+		win.CenterOnScreen()
 		if top, ok := win.(desktop.Window); ok {
 			top.RequestAlwaysOnTop() // Windows and X11; Wayland lets the compositor decide
 		}
@@ -52,9 +55,8 @@ type Popup struct {
 	height float32
 	timer  *time.Timer
 	shown  uint64
-	// Content makes what the popup shows, given what closes it; without one it is a
-	// plain column of text.
-	Content func(close func()) PopupContent
+	// Content makes what the popup shows; without one it is a plain column of text.
+	Content func() PopupContent
 	// name and rows are the same reading as text, whatever draws it.
 	name, rows string
 	open       bool
@@ -117,8 +119,9 @@ func Rows(st device.State, view model.View) string {
 func (p *Popup) build() {
 	p.win = p.create()
 	p.win.SetTitle("AirPods")
+	p.win.SetCloseIntercept(p.Hide) // the title bar's close button: the window is used again
 	if p.Content != nil {
-		p.body = p.Content(p.Hide)
+		p.body = p.Content()
 	} else {
 		p.body = newPlainContent(p.Hide)
 	}

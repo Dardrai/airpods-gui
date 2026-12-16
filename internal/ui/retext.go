@@ -5,6 +5,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/Dardrai/airpods-gui/core/dongle"
@@ -26,6 +27,21 @@ func (w *Window) valueRow(key string, value fyne.CanvasObject) fyne.CanvasObject
 	label := row.Objects[0].(*widget.Label)
 	w.texts = append(w.texts, func() { label.SetText(i18n.T(key)) })
 	return row
+}
+
+// closeValueRow is valueRow for a list of figures: its title is dimmed and the lines are near.
+func (w *Window) closeValueRow(key string, value fyne.CanvasObject) fyne.CanvasObject {
+	row := w.valueRow(key, value).(*fyne.Container)
+	row.Layout = valueLayout{close: true}
+	row.Objects[0].(*widget.Label).Importance = widget.LowImportance
+	return row
+}
+
+// heading titles a part of a section in the size given.
+func (w *Window) heading(key string, size float32) fyne.CanvasObject {
+	label := newText(i18n.T(key), size, true, theme.ColorNameForeground, fyne.TextAlignLeading)
+	w.bind(func() { label.SetText(i18n.T(key)) })
+	return label
 }
 
 // optionRow is newOptionRow with texts that follow the language; an empty hint key has no hint.

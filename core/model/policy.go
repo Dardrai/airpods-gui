@@ -10,6 +10,8 @@ const (
 	ControlHold     byte = 0x16
 	ControlCycle    byte = 0x1a
 	controlSleep    byte = 0x35
+
+	controlConnectAutomatically byte = 0x20
 )
 
 // View is what the gates look at: the reported identity and settings.
@@ -118,9 +120,10 @@ func (v View) SupportsControl(control byte) bool {
 }
 
 // ExplicitControl lists settings that can be chosen without a report to start from.
+// Firmware 0.2.1 and older refuses connect automatically without one.
 func ExplicitControl(control byte) bool {
 	switch control {
-	case 0x01, 0x0a, 0x16, 0x1a, 0x23, 0x31, 0x40:
+	case 0x01, 0x0a, 0x16, 0x1a, controlConnectAutomatically, 0x23, 0x31, 0x40:
 		return true
 	}
 	return false
@@ -132,7 +135,8 @@ func (v View) CanChoose(control byte) bool {
 		return false
 	}
 	if !v.Identified() {
-		return ExplicitControl(control)
+		// The dongle takes connect automatically only for a model it knows.
+		return ExplicitControl(control) && control != controlConnectAutomatically
 	}
 	p, known := v.profile()
 	return known && p.HasControl(control) && v.SupportsControl(control)

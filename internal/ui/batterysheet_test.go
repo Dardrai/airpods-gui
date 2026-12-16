@@ -20,8 +20,7 @@ func sheetState() device.State {
 
 func TestBatterySheetShowsThePageReadings(t *testing.T) {
 	test.NewTempApp(t)
-	closed := 0
-	s := newBatterySheet(func() { closed++ })
+	s := newBatterySheet()
 	s.Update(sheetState(), model.View{Model: "A3063"})
 	if s.title.Text != "AirPods Pro 3" {
 		t.Errorf("title %q", s.title.Text)
@@ -39,10 +38,6 @@ func TestBatterySheetShowsThePageReadings(t *testing.T) {
 		t.Errorf("mode %v %q %d", s.modeRow.Visible(), s.mode.Text, s.modeKind)
 	}
 	withMode := s.Object().MinSize().Height
-	test.Tap(s.close)
-	if closed != 1 {
-		t.Errorf("closed %d times", closed)
-	}
 
 	// Disconnected: no mode to show, so no line and a shorter window.
 	away := device.State{Present: true, Status: dongle.Status{BatteryLeft: 255, BatteryRight: 255, BatteryCase: 255}}
@@ -61,7 +56,7 @@ func TestBatterySheetShowsThePageReadings(t *testing.T) {
 // The dongle keeps the last levels with young ages once the AirPods are away.
 func TestBatterySheetShowsNothingCurrentWithoutAConnection(t *testing.T) {
 	test.NewTempApp(t)
-	s := newBatterySheet(nil)
+	s := newBatterySheet()
 	st := sheetState()
 	st.Status.Capabilities |= dongle.CapPerComponent
 	st.Status.PresentMask, st.Status.BatteryCase = 7, 60
@@ -83,7 +78,7 @@ func TestBatterySheetShowsNothingCurrentWithoutAConnection(t *testing.T) {
 
 func TestBatterySheetHasOneColumnForOverEarModels(t *testing.T) {
 	test.NewTempApp(t)
-	s := newBatterySheet(nil)
+	s := newBatterySheet()
 	st := sheetState()
 	st.Status.BatteryLeft, st.Status.BatteryRight = 255, 60
 	s.Update(st, model.View{Model: "A3184"})

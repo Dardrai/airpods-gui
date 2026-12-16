@@ -7,7 +7,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/widget"
+	"fyne.io/fyne/v2/theme"
 
 	"github.com/Dardrai/airpods-gui/core/model"
 	"github.com/Dardrai/airpods-gui/internal/device"
@@ -16,18 +16,21 @@ import (
 )
 
 const (
-	sheetArt      float32 = 64
-	sheetRing     float32 = 26
-	sheetModeIcon float32 = 18
+	sheetArt       float32 = 72
+	sheetRing      float32 = 28
+	sheetModeIcon  float32 = 18
+	sheetTitleSize float32 = 17
 )
 
 // sheetColumnGaps are columnGaps for the small picture: the same order, closer together.
-var sheetColumnGaps = []float32{8, 6, 4, 0, 0}
+var sheetColumnGaps = []float32{12, 8, 4, 0, 0}
 
 // batterySheet is the Show batteries window: the top of the page in small. The name, a
-// column per battery with the page's pictures, gauges and wording, and the listening mode.
+// connection, a column per battery with the page's pictures, gauges and wording, and the
+// listening mode, on the page's own background.
 type batterySheet struct {
-	title     *widget.Label
+	title     *text
+	status    *statusDot
 	columns   [3]*batteryColumn
 	shown     [3]reading
 	headphone bool
@@ -36,33 +39,41 @@ type batterySheet struct {
 	modeIcon  *canvas.Raster
 	modeKind  int
 	modeRow   fyne.CanvasObject
-	close     *widget.Button
 	content   fyne.CanvasObject
+	// held tells the raw battery states, nil when nobody reads them.
+	held func() [3]byte
 }
 
-// NewBatterySheet makes the content of the Show batteries window; close is its Close button.
-func NewBatterySheet(close func()) tray.PopupContent {
-	return newBatterySheet(close)
+// NewBatterySheet makes the content of the Show batteries window.
+func NewBatterySheet() tray.PopupContent {
+	return newBatterySheet()
 }
 
-func newBatterySheet(close func()) *batterySheet {
-	s := &batterySheet{title: sheetTitle(fallbackName), modeKind: -1}
+// BatterySheet is NewBatterySheet with the reason for a held charge, as the page shows it.
+func (w *Window) BatterySheet() tray.PopupContent {
+	s := newBatterySheet()
+	s.held = func() [3]byte { return w.held.states }
+	return s
+}
+
+func newBatterySheet() *batterySheet {
+	s := &batterySheet{title: newText(fallbackName, sheetTitleSize, true, theme.ColorNameForeground, fyne.TextAlignCenter), status: newStatusDot("", colorDim), modeKind: -1}
 	for i, kind := range []int{artLeft, artRight, artCase} {
 		s.columns[i] = newBatteryColumnSized(kind, "", sheetArt, sheetColumnGaps)
 		s.columns[i].ring.SetMinSize(fyne.NewSquareSize(sheetRing))
 		s.shown[i] = reading{level: -1, percent: dashText, dim: true, artDim: true}
 	}
 	s.grid = container.NewGridWithColumns(3, s.columns[0].box, s.columns[1].box, s.columns[2].box)
-	s.mode = newText("", textStatus, false, colorSecondary, fyne.TextAlignLeading)
+	s.mode = newText("", textStatus, false, theme.ColorNameForeground, fyne.TextAlignLeading)
 	s.modeIcon = canvas.NewRaster(func(w, h int) image.Image {
-		return iconImage(s.modeKind, w, h, look(colorSecondary))
+		return iconImage(s.modeKind, w, h, look(theme.ColorNameForeground))
 	})
 	s.modeIcon.SetMinSize(fyne.NewSquareSize(sheetModeIcon))
-	s.modeRow = container.NewHBox(layout.NewSpacer(), container.NewCenter(s.modeIcon), s.mode, layout.NewSpacer())
+	s.modeRow = container.NewCenter(newSurface(container.NewHBox(container.NewCenter(s.modeIcon), container.NewCenter(s.mode)), colorRail, 15, 14, 6))
 	s.modeRow.Hide()
-	s.close = sheetButton(i18n.T("popup.close"), false, close)
-	body := container.New(tightLayout{}, container.New(insetLayout{top: 10}, s.grid), container.New(insetLayout{top: 6}, s.modeRow))
-	s.content = WindowSheet(s.title, body, s.close)
+	s.content = WindowSheet(container.New(tightLayout{},
+		s.title, container.New(insetLayout{top: 4}, s.status),
+		container.New(insetLayout{top: 16}, s.grid), container.New(insetLayout{top: 10, bottom: 4}, s.modeRow)))
 	return s
 }
 
@@ -71,8 +82,19 @@ func (s *batterySheet) Object() fyne.CanvasObject { return s.content }
 
 // Update shows a state, in the current language.
 func (s *batterySheet) Update(st device.State, view model.View) {
-	setLabel(s.title, deviceName(view.Model))
-	s.close.SetText(i18n.T("popup.close"))
+	s.title.SetText(deviceName(view.Model))
+	status, _ := connectionText(st)
+	fill := colorDim
+	if st.Connected() {
+		fill = colorGreen
+	}
+	if status != s.status.value || fill != s.status.fill {
+		s.status.Set(status, fill)
+	}
+	var held [3]byte
+	if s.held != nil {
+		held = s.held()
+	}
 	s.fitModel(view.Model)
 	components := []int{tray.BatteryLeft, tray.BatteryRight, tray.BatteryCase}
 	if s.headphone {
@@ -83,7 +105,8 @@ func (s *batterySheet) Update(st device.State, view model.View) {
 		}
 	}
 	for i, component := range components {
-		next := batteryReading(tray.ReadBattery(st, component))
+		battery := tray.ReadBattery(st, component)
+		next := batteryReading(battery).withHeld(battery, held[component])
 		next.artDim = !tray.ArtAvailable(st, component)
 		if next != s.shown[i] {
 			s.shown[i] = next

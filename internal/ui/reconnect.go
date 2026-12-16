@@ -110,7 +110,8 @@ func (w *Window) followTakeover(st device.State) {
 }
 
 // policyBox is the reconnect policy control in the Connection section. It reads the policy only
-// when the section opens or Read is pressed, never with the status poll.
+// when the section opens, when a dongle comes while it is open, or when Read is pressed, never with
+// the status poll.
 type policyBox struct {
 	w         *Window
 	choice    *widget.Select
@@ -173,6 +174,9 @@ func (p *policyBox) follow(st device.State) {
 			p.relabel()
 			p.say("")
 		}
+		if p.w.connectionRow != nil && p.w.connectionRow.fold.Open() {
+			p.readPolicy()
+		}
 	}
 	p.updateEnabled()
 }
@@ -218,6 +222,7 @@ func (p *policyBox) readPolicy() {
 	}
 	p.busy = true
 	p.updateEnabled()
+	p.say(i18n.T("policy.reading")) // Something else, such as a battery report, can be ahead of it.
 	var policy dongle.ReconnectPolicy
 	p.w.owner.Submit(func(c *dongle.Client) (err error) {
 		policy, err = c.ReconnectPolicy()
@@ -225,6 +230,7 @@ func (p *policyBox) readPolicy() {
 	}, func(err error) {
 		p.w.do(func() {
 			p.busy = false
+			p.w.logf("reconnect policy read: %v, error %v", policy, err)
 			if err != nil {
 				p.forget()
 				p.say(policyProblem(err))
@@ -270,6 +276,7 @@ func (p *policyBox) save(policy dongle.ReconnectPolicy) {
 	}, func(err error) {
 		p.w.do(func() {
 			p.busy = false
+			p.w.logf("reconnect policy save %v: changed %v, error %v", policy, changed, err)
 			switch {
 			case err == nil:
 				p.show(policy)
@@ -281,7 +288,6 @@ func (p *policyBox) save(policy dongle.ReconnectPolicy) {
 			case device.IsUnconfirmed(err):
 				// No answer: nothing is sent again. Not read back either: until the dongle
 				// restarts, a read after this can claim the policy is not available.
-				p.w.logf("reconnect policy sent, no answer: %v", err)
 				p.forget()
 				p.say(device.UnconfirmedNote())
 			case errors.As(err, new(*dongle.Unsupported)):

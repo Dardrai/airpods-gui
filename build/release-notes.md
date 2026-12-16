@@ -1,4 +1,15 @@
-Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.2.0.
+Tray app, settings window and command line tool for the AirPods USB dongle, for Linux and Windows. This release follows dongle firmware 0.2.1.
+
+New in 0.8.1:
+
+- **Battery health** for AirPods Pro 3 on AirPods firmware 9B47: charge cycles, reported capacity, temperatures and charging time of each earbud and the case, right below the batteries or with `airpods battery-health`. The AirPods decide when they make such a report, so the values fill in over time; a dash means not reported yet. A report read here is gone from the AirPods, so LibrePods on a phone no longer gets it. Needs dongle firmware 0.1.79.
+- **Search:** the magnifier at the top, or Ctrl+F, finds a setting and takes you to it.
+- **Game mode buffer can be saved with audio open.** The app offers to disconnect the AirPods, save, and connect them again.
+- **The header says why a charge is held**, at a limit or by Optimized Battery Charging. Needs dongle firmware 0.1.77.
+- **The batteries window has a title bar**, so it can be moved. A reading under a minute old no longer shows an age.
+- **Fixed: the reconnect policy could stay on "Unknown".** It is read again when the dongle comes back.
+- **The debug log says more:** each step of a battery report, the reconnect policy, and which settings the AirPods reported.
+- **Connect automatically** can now be chosen when the AirPods have not reported it. Dongle firmware 0.2.1 and older refuses that, and the app then says so.
 
 New in 0.8.0:
 

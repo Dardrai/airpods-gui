@@ -1152,11 +1152,14 @@ func TestRepeatedReadsKeepChoicesAndWriteProblems(t *testing.T) {
 
 func TestEarbudArtStaysBrightWithAnOldReading(t *testing.T) {
 	cfg := sim.Demo()
-	cfg.Ages = [3]uint32{45_000, 45_000, 200_000}
+	cfg.Ages = [3]uint32{90_000, 45_000, 200_000}
 	r := newRig(t, cfg)
 	r.until(func() bool { return r.w.state.Present }, "status")
 	r.main(func() {
 		columns := r.w.header.columns
+		if recent := r.w.header.shown[1]; recent.dim || recent.note != "" {
+			t.Errorf("a reading from under a minute ago: dim %v, note %q", recent.dim, recent.note)
+		}
 		if !r.w.header.shown[0].dim || columns[0].artDim || columns[1].artDim {
 			t.Errorf("earbuds: numbers dim %v, art dim %v %v", r.w.header.shown[0].dim, columns[0].artDim, columns[1].artDim)
 		}
@@ -1517,4 +1520,23 @@ func TestNewSettingsOnFirmwareWithTheLegacySnapshotOnly(t *testing.T) {
 			t.Error("the legacy snapshot was not read")
 		}
 	})
+}
+
+func TestConnectAutomaticallyIsChosenWithoutReport(t *testing.T) {
+	cfg := sim.Demo()
+	cfg.Settings = []sim.Setting{{Control: 0x0d, Age: 1, Revision: 1, Value: 2}}
+	r := newRig(t, cfg)
+	r.main(func() { r.w.SetInfo(dongle.Metadata{Model: "A3063", Firmware: "9A348"}) })
+	r.main(r.w.Show)
+	r.until(func() bool { return r.w.settings.byName["mode"].reported }, "read")
+	r.main(func() {
+		if r.rowDisabled("connect-automatically") {
+			t.Fatal("connect automatically must be usable without a report")
+		}
+		r.w.settings.byName["connect-automatically"].toggle.SetChecked(true)
+	})
+	r.until(func() bool { return r.dev.Writes() == 1 }, "write")
+	if got := lastCommitValue(t, r.dev, 0x20); got != 1 {
+		t.Errorf("wrote %d", got)
+	}
 }

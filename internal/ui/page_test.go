@@ -389,6 +389,9 @@ func TestExperimentalSwitchHidesWhatTheAirPodsPageLacks(t *testing.T) {
 			"allow-auto-connect": s.byName["allow-auto-connect"].body,
 		}
 		for _, entry := range r.w.sections {
+			if entry == r.w.healthRow {
+				continue // Follows the AirPods' firmware, not the switch.
+			}
 			out[entry.fold.Title.Text] = entry.object
 		}
 		return out
@@ -422,7 +425,9 @@ func TestExperimentalSwitchHidesWhatTheAirPodsPageLacks(t *testing.T) {
 		}
 		// Open, the sections show what the page keeps nowhere else.
 		for _, entry := range r.w.sections {
-			entry.fold.Toggle()
+			if entry != r.w.healthRow {
+				entry.fold.Toggle()
+			}
 		}
 		for name, object := range map[string]fyne.CanvasObject{
 			"the dongle's state": r.w.device.status, "Reconnect": r.w.device.reconnect, "Pair": r.w.device.pair, "Read again": s.rereadBt,
@@ -987,7 +992,7 @@ func renderOwner(t *testing.T, variant string, size fyne.Size, prefix string) {
 	r.main(func() {
 		r.w.win.Canvas().Overlays().Remove(r.w.win.Canvas().Overlays().Top())
 		// The real Show batteries content, as the tray's popup sizes it.
-		batteries := NewBatterySheet(func() {})
+		batteries := NewBatterySheet()
 		batteries.Update(r.w.state, model.View{Model: "A3063"})
 		win := test.NewWindow(batteries.Object())
 		defer win.Close()

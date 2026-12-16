@@ -137,8 +137,15 @@ func (l *Log) Text() string {
 	return strings.Join(l.lines, "\n")
 }
 
+// reportChannelKind is the request kind that looks for battery reports many times a second. It logs
+// its own steps, so here only its failures count; otherwise it would push out everything else.
+const reportChannelKind = 26
+
 type device struct {
 	hid.Device
+	// quiet is the number of a request whose lines are left out, with hasQuiet.
+	quiet      uint32
+	hasQuiet   bool
 	log        *Log
 	lastStatus string
 	lastReply  string
@@ -177,6 +184,9 @@ func (d *device) Get(report byte) ([hid.ReportSize]byte, error) {
 		if data[21] == 4 {
 			code = data[22]
 		}
+		if d.hasQuiet && le.Uint32(data[12:]) == d.quiet && code == 0 {
+			break
+		}
 		line := fmt.Sprintf("<- op=%d generation=%d seq=%d total=%d offset=%d size=%d phase=%d code=%d", data[7], le.Uint32(data[8:]), le.Uint32(data[12:]), le.Uint16(data[16:]), le.Uint16(data[18:]), data[20], data[21], code)
 		if line != d.lastReply {
 			d.lastReply = line
@@ -192,6 +202,13 @@ func (d *device) Set(data [hid.ReportSize]byte) error {
 	case 2:
 		d.log.Printf("-> control opcode=%d arg=%d seq=%d", data[7], data[22], le.Uint32(data[18:]))
 	case 3:
+		sequence := le.Uint32(data[12:])
+		if le.Uint16(data[18:]) == 0 && data[20] > 0 {
+			d.quiet, d.hasQuiet = sequence, data[22] == reportChannelKind
+		}
+		if d.hasQuiet && sequence == d.quiet {
+			break
+		}
 		d.log.Printf("-> op=%d generation=%d seq=%d total=%d offset=%d size=%d first=%02x", data[7], le.Uint32(data[8:]), le.Uint32(data[12:]), le.Uint16(data[16:]), le.Uint16(data[18:]), data[20], data[22])
 	}
 	err := d.Device.Set(data)

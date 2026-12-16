@@ -22,7 +22,7 @@ const (
 	CapRuntimeBootsel uint16 = 0x100 // a BOOTSEL request may interrupt active audio
 	CapRouting        uint16 = 0x200 // explicit routing handover (kinds 20, 21)
 
-	CapAirPodsUpdateTransport uint16 = 0x400 // AirPods firmware transport (kind 26), not used by this library
+	CapAirPodsUpdateTransport uint16 = 0x400 // AirPods file transport (kind 26), used only to read battery reports
 	CapCaseLidEvents          uint16 = 0x800 // the two lid bits and the toggle below are reported
 
 	// The rest are live events that share the capability field; see Status.StableCapabilities.

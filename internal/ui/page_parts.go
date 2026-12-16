@@ -80,20 +80,31 @@ func newValue(initial string) *widget.Label {
 	return label
 }
 
-type valueLayout struct{}
+// valueLayout places a valueRow. A close one has only its text height and a small gap.
+type valueLayout struct{ close bool }
 
-func (valueLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+// closeValueGap is the room between the lines of close rows.
+const closeValueGap float32 = 8
+
+func (l valueLayout) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	title := objects[0].MinSize()
 	// Labels carry an inner padding; pull them out so their text lines up with the rows.
 	pull := theme.InnerPadding()
-	objects[0].Resize(fyne.NewSize(title.Width, size.Height))
-	objects[0].Move(fyne.NewPos(-pull, 0))
-	objects[1].Move(fyne.NewPos(title.Width-pull, 0))
-	objects[1].Resize(fyne.NewSize(max(0, size.Width-title.Width+2*pull), size.Height))
+	top, height := float32(0), size.Height
+	if l.close {
+		top, height = closeValueGap/2-pull, size.Height-closeValueGap+2*pull
+	}
+	objects[0].Resize(fyne.NewSize(title.Width, height))
+	objects[0].Move(fyne.NewPos(-pull, top))
+	objects[1].Move(fyne.NewPos(title.Width-pull, top))
+	objects[1].Resize(fyne.NewSize(max(0, size.Width-title.Width+2*pull), height))
 }
 
-func (valueLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
+func (l valueLayout) MinSize(objects []fyne.CanvasObject) fyne.Size {
 	title, value := objects[0].MinSize(), objects[1].MinSize()
+	if l.close {
+		return fyne.NewSize(title.Width+value.Width, max(title.Height, value.Height)-2*theme.InnerPadding()+closeValueGap)
+	}
 	return fyne.NewSize(title.Width+value.Width, max(valueTall, title.Height, value.Height))
 }
 

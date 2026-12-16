@@ -133,7 +133,7 @@ func (r *rig) flush() {
 // idle reports, on the main thread, that the window has no read in flight or waiting.
 func (r *rig) idle() bool {
 	w := r.w
-	return !w.settings.reading && !w.settings.again && !w.audio.reading && !w.nearby.inFlight && !w.diag.reading
+	return !w.settings.reading && !w.settings.again && !w.audio.reading && !w.nearby.inFlight && !w.diag.reading && !w.held.reading
 }
 
 // whenIdle runs f on the main thread at a moment when nothing is in flight. Holding the main

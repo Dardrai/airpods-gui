@@ -110,7 +110,7 @@ func (d *Device) routingTick() {
 func (d *Device) finishClose() {
 	d.routing.closing = false
 	if d.cfg.Flags&1 != 0 {
-		d.cfg.Flags &^= 0x07
+		d.cfg.Flags &^= 0x47 // Without AirPods there is no USB audio either.
 		d.cfg.Generation++
 	}
 }

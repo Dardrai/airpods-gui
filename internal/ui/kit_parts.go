@@ -12,17 +12,18 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// overflowButton is the quiet three-dot action at the end of a header.
+// overflowButton is a quiet icon action at the end of a header, the three dots by default.
 type overflowButton struct {
 	widget.BaseWidget
 	OnTapped func()
 	hovered  bool
+	icon     int
 }
 
 const overflowSize float32 = 40
 
 func newOverflowButton(tapped func()) *overflowButton {
-	b := &overflowButton{OnTapped: tapped}
+	b := &overflowButton{OnTapped: tapped, icon: iconDots}
 	b.ExtendBaseWidget(b)
 	return b
 }
@@ -51,7 +52,7 @@ func (b *overflowButton) CreateRenderer() fyne.WidgetRenderer {
 	bg := canvas.NewRectangle(color.Transparent)
 	bg.CornerRadius = overflowSize / 2
 	dots := canvas.NewRaster(func(w, h int) image.Image {
-		return iconImage(iconDots, w, h, look(theme.ColorNameForeground))
+		return iconImage(b.icon, w, h, look(theme.ColorNameForeground))
 	})
 	r := &overflowRenderer{b: b, bg: bg, dots: dots}
 	r.Refresh()

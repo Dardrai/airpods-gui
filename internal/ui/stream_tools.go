@@ -34,6 +34,8 @@ type streamTools struct {
 	asked  bool
 	serial string
 	busy   bool
+	// saving is a buffer that is saved between a release and a takeover, nil without one.
+	saving *bufferSave
 	// loading is set while the page, not the user, moves the choice.
 	loading bool
 }
@@ -81,7 +83,8 @@ func (s *streamTools) relabel() {
 // other firmware when it is back.
 func (s *streamTools) follow() {
 	st := s.w.state
-	if !st.Present || st.Serial != s.serial {
+	// A dongle that released the AirPods to save leaves USB for a moment.
+	if (!st.Present && s.saving == nil) || (st.Present && st.Serial != s.serial) {
 		s.serial, s.asked = st.Serial, false
 		if s.known != 0 {
 			s.known = 0
@@ -107,15 +110,16 @@ func (s *streamTools) answered(milliseconds byte, err error) {
 
 func (s *streamTools) updateEnabled() {
 	st := s.w.state
-	if on := st.Present && s.known != 0; on != s.rows[0].Visible() {
+	if on := (st.Present || s.saving != nil) && s.known != 0; on != s.rows[0].Visible() {
 		for _, row := range s.rows {
 			showIf(row, on)
 		}
 		s.w.relayout()
 	}
 	free := st.Present && s.known != 0 && !s.busy && !s.w.hearingBusy
-	// The dongle saves only while idle, and the app must not hold a lease of its own then.
-	enableWidget(s.buffer, free && idle(st.Status))
+	// The dongle saves only while idle, and the app must not hold a lease of its own then. With
+	// an audio stream open it has to let go of the AirPods first.
+	enableWidget(s.buffer, free && !s.w.reconnecting && (idle(st.Status) || s.canReconnectToSave()))
 	enableWidget(s.restart, free && st.Status.Streaming && st.Status.Codec == codecAACELD && !st.Status.MicrophoneActive)
 }
 
@@ -128,6 +132,10 @@ func (s *streamTools) chosen(label string) {
 		return
 	}
 	milliseconds := dongle.GameBufferChoices()[i]
+	if !idle(s.w.state.Status) {
+		s.askToReconnect(milliseconds)
+		return
+	}
 	s.run(i18n.T("stream.buffer"), func(c *dongle.Client) error {
 		_, err := c.SetGameBuffer(milliseconds)
 		return err

@@ -32,6 +32,8 @@ const (
 	diagnosticsPeriod = 3 // in ticks
 	noticeTime        = 4 * time.Second
 
+	// pageTop is the room above the page.
+	pageTop       float32 = 15
 	defaultWidth  float32 = 640
 	defaultHeight float32 = 900
 	// dialogScrollLines is how many lines a dialog shows before it scrolls.
@@ -92,11 +94,13 @@ type Window struct {
 	page   *fyne.Container
 	header *pageHeader
 	menu   *overflowPanel
+	search *searchPanel
 
 	device   *deviceTab
 	settings *settingsTab
 	audio    *audioTab
 	charge   *chargeCard
+	health   *healthTab
 	nearby   *nearbyTab
 	diag     *diagTab
 	about    *appTab
@@ -125,12 +129,15 @@ type Window struct {
 	takeover      bool
 	takeoverPeer  [6]byte
 	takeoverUntil time.Time
+	// held is why the AirPods hold a charge back, when they do.
+	held heldCharge
 	// allowOff is the last Allow Off value sent, by the app or the page.
 	allowOff allowOffSent
 
 	// sections are the page's collapsible rows, each with what decides if it shows.
 	sections                              []*pageSection
 	extras                                *fyne.Container
+	healthRow                             *pageSection
 	playbackRow, nearbyRow, connectionRow *pageSection
 	diagnosticsRow, hardwareRow           *pageSection
 
@@ -181,10 +188,11 @@ func New(opts Options) *Window {
 	w.banner.Alignment = fyne.TextAlignCenter
 	w.banner.Hide()
 
-	w.header = newPageHeader(func() { w.menu.open() })
+	w.header = newPageHeader(func() { w.menu.open() }, func() { w.search.open() })
 	w.settings = newSettingsTab(w)
 	w.device = newDeviceTab(w)
 	w.charge = newChargeCard(w)
+	w.health = newHealthTab(w)
 	w.audio = newAudioTab(w)
 	w.nearby = newNearbyTab(w)
 	w.diag = newDiagTab(w)
@@ -193,15 +201,16 @@ func New(opts Options) *Window {
 	w.hearing = newHearingTab(w)
 	w.extra = newExperimentalTab(w)
 	w.menu = newOverflowPanel(w)
+	w.search = newSearchPanel(w)
 
 	w.buildSections()
 	w.extras = container.New(tightLayout{})
 	// What the AirPods' own settings page has comes first; the rest needs the experimental switch.
-	w.page = container.New(tightLayout{}, w.header.content, w.settings.content, w.charge.content, w.audio.gameModeCard, w.device.about, w.device.leave,
+	w.page = container.New(tightLayout{}, w.header.content, w.healthRow.object, w.settings.content, w.charge.content, w.audio.gameModeCard, w.device.about, w.device.leave,
 		w.settings.experiments, w.playbackRow.object, w.nearbyRow.object, w.connectionRow.object, w.diagnosticsRow.object,
 		w.extras, w.hardwareRow.object)
-	w.scroll = container.NewVScroll(container.New(columnLayout{}, container.New(insetLayout{top: 15, bottom: 32}, w.page)))
-	w.win.SetContent(container.NewBorder(nil, w.banner, nil, nil, w.scroll))
+	w.scroll = container.NewVScroll(container.New(columnLayout{}, container.New(insetLayout{top: pageTop, bottom: 32}, w.page)))
+	w.win.SetContent(container.NewBorder(nil, w.banner, nil, nil, container.NewStack(w.scroll, w.search.markLayer)))
 	w.win.Resize(fyne.NewSize(defaultWidth, defaultHeight))
 	w.win.SetCloseIntercept(w.CloseRequested)
 	w.addFeatureSections()
@@ -227,13 +236,17 @@ func (w *Window) retext() {
 	if w.menu.pop.Visible() {
 		w.menu.open()
 	}
+	w.search.close()
 }
 
-// buildSections makes the collapsible rows, all of them behind the experimental switch. A
+// buildSections makes the collapsible rows, all but Battery health behind the experimental switch. A
 // row with no way to be useful right now is hidden, never shown empty, and folds when it goes.
 func (w *Window) buildSections() {
 	present := func() bool { return w.state.Present && w.Experimental() }
 	usesRequests := func() bool { return present() && w.state.Status.Has(dongle.CapTypedRPC) }
+	w.healthRow = w.keyedSection("section.health", "section.healthHint", w.health.content, w.health.available, nil)
+	// Right below the batteries, whose last line can be an age.
+	w.healthRow.object.(*fyne.Container).Layout = insetLayout{top: healthGap, bottom: foldGap}
 	w.playbackRow = w.keyedSection("section.playback", "section.playbackHint", w.audio.content, usesRequests, nil)
 	w.nearbyRow = w.keyedSection("section.nearby", "section.nearbyHint", w.nearby.content, usesRequests, func(open bool) {
 		if !open {
@@ -300,6 +313,7 @@ func (w *Window) AddSection(title, subtitle string, body fyne.CanvasObject, show
 // it is safe on every status poll.
 func (w *Window) gate() {
 	w.charge.update()
+	w.health.update()
 	changed := false
 	for _, entry := range w.sections {
 		on := entry.show()
@@ -471,6 +485,9 @@ func (w *Window) tick() {
 			w.nearby.read()
 		}
 	}
+	if w.ticks%heldReadTicks == 0 {
+		w.ReadHeldCharge(nil)
+	}
 	w.nearby.poll()
 	if w.diagnosticsRow.fold.Open() && w.ticks%diagnosticsPeriod == 0 {
 		w.diag.read()
@@ -485,6 +502,7 @@ func (w *Window) refresh() {
 	w.settings.read()
 	w.audio.read()
 	w.nearby.read()
+	w.ReadHeldCharge(nil)
 	if w.diagnosticsRow.fold.Open() {
 		w.diag.read()
 	}
@@ -544,6 +562,7 @@ func (w *Window) SetInfo(info dongle.Metadata) {
 func (w *Window) showHeader() {
 	w.settings.settled = w.settings.settling()
 	w.header.settling = w.settings.settled
+	w.header.held = w.held.states
 	w.header.update(w.state, w.info.Model)
 }
 
@@ -570,6 +589,7 @@ func (w *Window) Update(st device.State) {
 	w.followRelease(st)
 	w.followTakeover(st)
 	w.state = st
+	w.followHeld()
 	if peerChanged {
 		w.settings.loadChoices()
 	}

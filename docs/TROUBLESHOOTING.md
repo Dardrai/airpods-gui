@@ -259,7 +259,7 @@ Log out and in if your desktop does not pick it up.
 ## Wayland: popups in odd places
 
 The **Show batteries** window asks to stay on top. Windows and X11 honour that. On Wayland the compositor decides, so the small
-window may open behind others or somewhere you do not expect. It closes by itself after 6 seconds. The tray menu's battery row
+window may open behind others or somewhere you do not expect; drag it by its title bar. It closes by itself after 6 seconds. The tray menu's battery row
 and the window's header show the same readings.
 
 On GNOME under Wayland, the window may have no title bar unless `libdecor` is installed. The packages recommend it.

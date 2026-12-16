@@ -81,6 +81,7 @@ Every row reads with `airpods get` and `airpods settings`, and writes with `airp
 | Game mode, Game mode status | `airpods game on\|off`, and `Game mode` in `airpods audio` | Same |
 | Game mode buffer | `airpods game-buffer [15\|30\|60]` | Same |
 | Restart audio | `airpods restart-audio` | Same |
+| Battery health | `airpods battery-health` | Same, CLI differs: it shows the reports it just read, the GUI keeps the last one of each earbud and the case and offers to reconnect when audio is open |
 | Charge to full once | `airpods charge-to-full` | Same, CLI differs: the GUI shows it only where it can work, the CLI says why it cannot |
 
 ### Find nearby
@@ -220,7 +221,8 @@ Every row reads with `airpods get` and `airpods settings`, and writes with `airp
 | `airpods game` | Playback | Same |
 | `airpods game-buffer`, `airpods restart-audio` | Playback | Same |
 | `airpods charge-to-full` | Charge to full once | Same |
-| `airpods battery` | Header shows levels and charging, not why a charge is held | GUI gap |
+| `airpods battery` | Header shows levels, charging and why a charge is held | Same |
+| `airpods battery-health` | Battery health | Same |
 | `airpods nearby --seconds` | Find nearby | Same |
 | `airpods perf` | Diagnostics counters | Same |
 | `airpods info` | Diagnostics, header | Same |
@@ -329,7 +331,8 @@ command tree. Where they differ:
 | `set game-mode on`: waits up to 8 seconds for the AirPods to confirm, and says `waiting for playback (not yet active)` | `airpods game on` returns once the dongle accepts it, with the state in the tool's words, such as `now waiting for playback` | Not adopted: no other command of this CLI waits for an audio state. `airpods audio` follows it |
 | `get/set game-buffer` | `airpods game-buffer [15\|30\|60]` | Same, CLI differs in the form only |
 | `restart-audio`, `charge-to-full`, `battery` | The same names | Same |
-| `case-firmware`, the AirPods firmware installer and `collect-mtic` | None | Not adopted: this CLI never updates AirPods firmware |
+| `case-firmware` and the AirPods firmware installer | None | Not adopted: this CLI never updates AirPods firmware |
+| `collect-mtic` | `airpods battery-health` | Partly adopted: it also reads the other earbud and the case, decodes the battery values, saves no file, and confirms each report so that the AirPods offer the next |
 | `motion-status`, `mic-timing` | None | Not adopted: diagnostics for firmware development |
 | `get game-mode` | `airpods audio`, its `Game mode` line | Same words: `off`, `waiting for playback`, `unconfirmed`, `on`, `failed`, `unsupported`, `turning off` |
 | `settings`, `get`, `set` with `en352-protection` and `gain-swipe`, by the extended snapshot, falling back once on older firmware | The same | Same. This CLI uses the extended snapshot for every read, as the library does |

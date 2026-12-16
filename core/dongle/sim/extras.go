@@ -74,6 +74,7 @@ func Demo() Config {
 		28: BatteryReport([2]byte{80, 2}, [2]byte{75, 1}, [2]byte{40, 2}), 33: {3}}
 	cfg.GameBuffer = 60
 	cfg.AudioRestartPhases = Hex{1, 2, 3, 4}
+	cfg.DiagnosticReport = DiagnosticReport(HealthEvent(2, 88, [3]int16{9, 27, 36}, 52, 543_000), CapacityEvent(2, 525))
 	return cfg
 }
 

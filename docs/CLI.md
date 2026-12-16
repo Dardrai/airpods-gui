@@ -11,6 +11,7 @@ This covers `airpods`, the command line tool, and its `airpods diag` capture. Fo
   [nearby](#nearby), [perf](#perf), [info](#info), [hearing](#hearing), [hardware](#hardware),
   [experimental](#experimental), [reconnect](#reconnect), [connect](#connect), [pair](#pair),
   [pair-phone](#pair-phone), [disconnect](#disconnect), [reconnect-policy](#reconnect-policy), [firmware](#firmware), [battery](#battery),
+  [battery-health](#battery-health),
   [game-buffer](#game-buffer), [restart-audio](#restart-audio), [charge-to-full](#charge-to-full),
   [completion](#completion)
 - [JSON output](#json-output)
@@ -46,7 +47,7 @@ airpods [-h] [--version] [--serial SERIAL] [--json] [--debug] COMMAND ...
 | `-h`, `--help` | Show help and exit. Works after a command too, as in `airpods set -h` |
 | `--version` | Show the version and exit, as in `airpods v0.0.2-alpha`. A build with no tag to read shows `dev`. Must come before the command |
 | `--serial SERIAL` | Use the dongle with this USB serial. Needed when several are attached. See [Multiple dongles](#multiple-dongles) |
-| `--json` | Print `status`, `settings`, `get`, `list`, `info`, `battery` and the read commands of `hearing`, `hardware` and `experimental` as JSON. See [JSON output](#json-output). With any other command it fails with exit `2` |
+| `--json` | Print `status`, `settings`, `get`, `list`, `info`, `battery`, `battery-health` and the read commands of `hearing`, `hardware` and `experimental` as JSON. See [JSON output](#json-output). With any other command it fails with exit `2` |
 | `--debug` | Also print what goes over the request channel to stderr: times, sizes and result codes, never payloads, so no address or serial. Paste it into a bug report |
 
 `--serial`, `--json` and `--debug` must come before the command. `airpods status --serial X` and
@@ -93,12 +94,12 @@ Output of `airpods help`:
 
 ```text
 usage: airpods [-h] [--version] [--serial SERIAL] [--json] [--debug]
-               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag} ...
+               {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag} ...
 
 Control AirPods through the dongle's existing USB HID interface.
 
 positional arguments:
-  {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag}
+  {help,completion,list,status,settings,get,set,audio,game,nearby,perf,info,hearing,hardware,experimental,reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag}
     help                show commands or help for a setting
     completion          print a shell completion script
     list                list attached dongles; works with none attached
@@ -134,6 +135,9 @@ positional arguments:
                         with the version report
     battery             show what the AirPods report about their batteries;
                         needs dongle firmware 0.1.77 or newer
+    battery-health      read charge cycles, capacity and temperatures from an
+                        AirPods Pro 3 battery report; needs dongle firmware
+                        0.1.79 or newer
     game-buffer         read or save how much audio the AirPods hold in game
                         mode; needs dongle firmware 0.1.78 or newer
     restart-audio       restart glitching AAC-ELD audio once; needs dongle
@@ -1303,6 +1307,34 @@ have not reported that battery.
 
 Exit codes: `0` when the dongle answered. `1` on failure, including older firmware.
 
+### battery-health
+
+```text
+airpods battery-health
+```
+
+Reads the battery reports that the earbuds and the case of AirPods Pro 3 on AirPods firmware 9B47 have waiting. It changes no setting and needs dongle firmware 0.1.79 or
+newer. The AirPods decide when there is a report, so the command waits up to 15 seconds and may find none.
+
+```text
+Battery health left: 88 charge cycles; reported capacity 52.5 mAh; 9 to 36 °C, average 27 °C; charged for 150h50m0s
+Battery health right: no new report
+Battery health case: 13 charge cycles; 11 to 43 °C, average 28 °C; charged for 39h30m0s; of that wireless 29h59m0s
+```
+
+The capacity is the earbud's own figure, not a share of what it had when new. Values that the report lacks are left out.
+The AirPods hand out one report at a time, so the command confirms each one
+to get the next. The AirPods then drop it, and other apps no longer get it.
+
+The dongle reads reports only while idle: no playback and no microphone use. If it stays busy, close the player, or run
+`airpods disconnect` and `airpods connect` first.
+
+`airpods --json battery-health` prints `schema`, `left`, `right` and `case`. One without a new report is `null`. The others have
+`charge_cycles`, `capacity_mah`, `temperatures_c` (`minimum`, `average`, `maximum`) and `charging_seconds`, each `null` when
+missing. The case also has `wireless_charging_seconds`.
+
+Exit codes: `0` a report was read. `1` on failure, including when none was offered.
+
 ### game-buffer
 
 ```text
@@ -1320,7 +1352,8 @@ Game Mode buffer: 30 ms (no change needed; no write sent)
 ```
 
 The dongle saves only while idle: no playback, no microphone use, and no settings session open, the tray app's included.
-Some players keep sending silence while paused; close the player if the dongle stays busy.
+Some players and systems keep sending silence while paused. If the dongle stays busy, close the player, or run
+`airpods disconnect`, save the value, and run `airpods connect`.
 
 Exit codes: `0` read, saved and verified, or already saved. `1` refused or unavailable, and nothing was saved. `2` another
 value. `3` the save may have happened: read it again before you retry.

@@ -237,7 +237,7 @@ func New(cfg Config) *App {
 	})
 	if create := tray.PopupWindow(cfg.Fyne); create != nil {
 		a.popup = tray.NewPopup(create, a.do)
-		a.popup.Content = ui.NewBatterySheet
+		a.popup.Content = a.win.BatterySheet
 	}
 	a.migrateStored()
 	return a
@@ -499,6 +499,7 @@ func (a *App) report(title string, err error) {
 func (a *App) showBatteries() {
 	if a.popup != nil {
 		a.popup.Show(a.state, a.view())
+		a.win.ReadHeldCharge(func() { a.popup.Update(a.state, a.view()) })
 		return
 	}
 	a.notify(tray.DeviceName(a.view()), tray.BatteryDetail(a.state))

@@ -39,6 +39,8 @@ var specFeatureNameForKind = map[string]string{
 	"kindBatteryState": "read_battery_state",
 	"kindGameBuffer":   "game_buffer",
 	"kindChargeToFull": "charge_to_full",
+
+	"kindReportChannel": "airpods_update_transport",
 }
 
 // specCapabilityNameForBit maps every exported Go capability constant to its name in the spec.

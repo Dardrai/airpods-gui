@@ -118,7 +118,7 @@ func TestUnlistedModelNeedsAReport(t *testing.T) {
 
 func TestCanChoose(t *testing.T) {
 	pro3 := view("A3063", "9A348", map[byte]uint32{})
-	for _, control := range []byte{0x01, 0x0a, 0x16, 0x1a, 0x23, 0x31, 0x40, 0x34} {
+	for _, control := range []byte{0x01, 0x0a, 0x16, 0x1a, 0x20, 0x23, 0x31, 0x40, 0x34} {
 		if !pro3.CanChoose(control) {
 			t.Errorf("0x%02x on Pro 3", control)
 		}
@@ -131,6 +131,9 @@ func TestCanChoose(t *testing.T) {
 	}
 	if !(View{}).CanChoose(0x0a) || (View{}).CanChoose(0x34) {
 		t.Error("before identification only the explicit list")
+	}
+	if (View{}).CanChoose(0x20) {
+		t.Error("connect automatically needs a known model")
 	}
 	if view("A2096", "9A1", map[byte]uint32{}).CanChoose(0x01) {
 		t.Error("Max has no microphone choice")

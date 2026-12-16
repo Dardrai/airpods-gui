@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -176,6 +177,7 @@ func (t *settingsTab) applyRecords(records map[byte]dongle.Record) {
 	}
 	if len(records) != len(t.reported) {
 		t.eagerUntil = t.sinceLink + eagerGrowTicks
+		t.logReports(records)
 	}
 	t.followStatus()
 	t.dropIgnoredMode()
@@ -185,6 +187,21 @@ func (t *settingsTab) applyRecords(records map[byte]dongle.Record) {
 	if settling := t.settling(); settling != t.settled {
 		t.w.showHeader()
 	}
+}
+
+// logReports names the settings the AirPods have and have not reported, without values.
+func (t *settingsTab) logReports(records map[byte]dongle.Record) {
+	var reported, missing []string
+	for name, row := range t.byName {
+		if _, ok := records[row.setting.Control]; ok {
+			reported = append(reported, name)
+		} else {
+			missing = append(missing, name)
+		}
+	}
+	slices.Sort(reported)
+	slices.Sort(missing)
+	t.w.logf("settings reported: %s; not reported: %s", strings.Join(reported, " "), strings.Join(missing, " "))
 }
 
 // showNote carries out what a change of value means for the row's note.

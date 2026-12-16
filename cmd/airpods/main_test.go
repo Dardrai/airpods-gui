@@ -593,7 +593,7 @@ func TestExtendedSettings(t *testing.T) {
 
 func TestUsageListsDisconnect(t *testing.T) {
 	_, stdout, _, _ := exec(t, sim.Default(), "help")
-	for _, want := range []string{"reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,game-buffer,restart-audio,charge-to-full,diag}", "    disconnect          disconnect AirPods but keep them paired",
+	for _, want := range []string{"reconnect,connect,pair,pair-phone,disconnect,reconnect-policy,firmware,battery,battery-health,game-buffer,restart-audio,charge-to-full,diag}", "    disconnect          disconnect AirPods but keep them paired",
 		"    connect             connect the AirPods", "    reconnect-policy    read or save", "  en352-protection: on, off\n  gain-swipe: on, off\n"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("help is missing %q", want)

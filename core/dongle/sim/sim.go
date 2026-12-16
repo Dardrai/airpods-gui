@@ -196,6 +196,19 @@ type Config struct {
 	// AudioRestartPhases are the phases kind 27 reports, one per request, staying at the last.
 	// Empty refuses kind 27 as unsupported, as firmware before 0.1.77 does.
 	AudioRestartPhases Hex `json:"audio_restart_phases"`
+	// DiagnosticReport is the report file the primary earbud offers through kind 26. Empty
+	// refuses kind 26 as unsupported, as firmware before 0.1.79 does.
+	DiagnosticReport Hex `json:"diagnostic_report"`
+	// DiagnosticReportsNext are offered one by one, each after the one before was confirmed.
+	DiagnosticReportsNext []Hex `json:"diagnostic_reports_next"`
+	// DiagnosticReportsOther and DiagnosticReportsCase are those of the other earbud and the case.
+	// Neither is reachable when nil.
+	DiagnosticReportsOther []Hex `json:"diagnostic_reports_other"`
+	DiagnosticReportsCase  []Hex `json:"diagnostic_reports_case"`
+	// DiagnosticReportWithheld never offers the report.
+	DiagnosticReportWithheld bool `json:"diagnostic_report_withheld"`
+	// DiagnosticReportUnanswered leaves the questions before an offer without an answer.
+	DiagnosticReportUnanswered bool `json:"diagnostic_report_unanswered"`
 }
 
 // CachedReport is one kept report: how old it is, its reception revision and its packet.
@@ -280,6 +293,8 @@ type Device struct {
 	allowOffGeneration uint32
 
 	routing routingState
+
+	channel reportChannel // of kind 26
 
 	restartToken []byte // the request ID of the last audio restart
 	restartStep  int
@@ -752,6 +767,8 @@ func (d *Device) respond() ([]byte, byte) {
 		return d.restartAudio(request)
 	case 29:
 		return d.gameBuffer(request)
+	case 26:
+		return d.reportChannel(request)
 	case 3, 4, 9:
 		return defaultAudio(), 0
 	case 5:

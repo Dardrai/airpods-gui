@@ -46,7 +46,7 @@ func TestSectionsNeedTheSwitchAndTheModel(t *testing.T) {
 			t.Error("shown with the experimental switch off")
 		}
 		for _, entry := range r.w.sections {
-			if entry.object.Visible() {
+			if entry != r.w.healthRow && entry.object.Visible() {
 				t.Errorf("%s shows with the experimental switch off", entry.fold.Title.Text)
 			}
 		}
@@ -56,7 +56,7 @@ func TestSectionsNeedTheSwitchAndTheModel(t *testing.T) {
 			t.Error("hidden with the switch on")
 		}
 		for _, entry := range r.w.sections {
-			if !entry.object.Visible() {
+			if entry != r.w.healthRow && !entry.object.Visible() {
 				t.Errorf("%s is hidden with the switch on", entry.fold.Title.Text)
 			}
 		}

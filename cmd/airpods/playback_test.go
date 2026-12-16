@@ -28,6 +28,10 @@ func TestFirmware02Commands(t *testing.T) {
 		delete(c.Replies, 33)
 		chargeable(c)
 	}
+	healthy := func(c *sim.Config) {
+		c.Flags = 3
+		c.Cached[1] = sim.CachedReport{Age: 1, Revision: 2, Packet: sim.Metadata("A3063", "9B47", "SIMSERIAL123")}
+	}
 	for _, tc := range []struct {
 		name   string
 		mutate func(*sim.Config)
@@ -55,6 +59,10 @@ func TestFirmware02Commands(t *testing.T) {
 			c.Replies[28] = sim.BatteryReport([2]byte{80, 5}, [2]byte{80, 6}, [2]byte{255, 255})
 		}, []string{"battery"}, 0, "Battery left: 80% (held by Optimized Charge Limit, report age 1000 ms)\nBattery right: 80% (held by Optimized Battery Charging, report age 1000 ms)\nBattery case: unknown (not reported)\n", "", 28, 1, 1},
 		{"battery old firmware", old, []string{"battery"}, 1, "", "Error: The AirPods' own battery report is unavailable", 28, 1, 1},
+		{"health", healthy, []string{"battery-health"}, 0, "Battery health left: 88 charge cycles; reported capacity 52.5 mAh; 9 to 36 °C, average 27 °C; charged for 150h50m0s\nBattery health right: no new report\nBattery health case: no new report\n", "", 26, 13, 1},
+		{"health none", func(c *sim.Config) { healthy(c); c.DiagnosticReportWithheld = true }, []string{"battery-health"}, 1, "", "Error: The AirPods offered no report within 15 seconds", 26, 13, 1},
+		{"health playing", func(c *sim.Config) { healthy(c); c.Flags = 7 }, []string{"battery-health"}, 1, "", "Error: The dongle reads battery health only while idle", 26, 13, 1},
+		{"health other firmware", nil, []string{"battery-health"}, 1, "", "Error: Battery health needs AirPods Pro 3 running firmware 9B47", 26, 0, 0},
 		{"charge", chargeable, []string{"charge-to-full"}, 0, "charge-to-full: requested until 2023-11-15T02:13:20Z; the AirPods do not confirm it. Use airpods battery to follow the charge.\n", "", 33, 40, 1},
 		{"charge partial", func(c *sim.Config) { chargeable(c); c.Replies[33] = sim.Hex{1} }, []string{"charge-to-full"}, 3, "", "charge to full: not confirmed: only 1 of 3 packets went out", 33, 40, 1},
 		{"charge other firmware", nil, []string{"charge-to-full"}, 1, "", "Error: Charging to full once needs AirPods Pro 3 running firmware 9B47", 33, 0, 0},

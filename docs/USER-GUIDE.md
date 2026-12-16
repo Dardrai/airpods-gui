@@ -115,7 +115,8 @@ Each battery reads as one of these:
 |---|---|
 | `80%` | A current reading |
 | `80%` and `Charging` | A current reading, and it is charging |
-| `80%`, dimmed, and `3 min ago` | The last reading, and how old it is. It can also say `Under a minute ago` or `2 h ago` |
+| `80%`, dimmed, and `3 min ago` | The last reading, and how old it is. A reading under a minute old shows without an age |
+| `80%` and `Held at limit` or `Held, optimized` | The AirPods hold the charge back: Optimized Charge Limit or Optimized Battery Charging. Dongle firmware 0.1.77 or newer |
 | `80%`, dimmed, and `Last known` | The last reading, with no known age |
 | `–`, dimmed, with a dotted ring | No reading at all. This is common for the case |
 
@@ -245,7 +246,7 @@ that serves settings. It cannot change while the microphone is in use, or while 
 | Variable bitrate | AAC-ELD only |
 | Apply codec and bitrate | Sends the codec, bitrate and variable bitrate together. This can restart the audio link, so sound may drop for a moment |
 | Game mode | Turns the dongle's game mode on or off. It can only be used if the dongle supports it |
-| Game mode buffer | How much audio the AirPods hold in game mode: 15, 30 or 60 ms. 60 is the default and the steadiest, 15 has the least delay. The dongle saves it only while nothing is playing; close the player if it stays busy. Dongle firmware 0.1.78 or newer |
+| Game mode buffer | How much audio the AirPods hold in game mode: 15, 30 or 60 ms. 60 is the default and the steadiest, 15 has the least delay. The dongle saves it only with no audio stream open. Systems often keep one open after a pause, so the app then offers to disconnect the AirPods, save, and connect them again. Not while the microphone is in use. Dongle firmware 0.1.78 or newer |
 | Restart audio | Restarts AAC-ELD audio once, for sound that keeps glitching. It can be used while music is playing in AAC-ELD and the microphone is off |
 | Game mode status | What the dongle reports: Off, Waiting for playback (requested, and sent once audio plays), Unconfirmed (sent, not yet confirmed by the AirPods), On, Failed, Unsupported or Turning off. `Not supported` means this dongle has no game mode |
 
@@ -257,6 +258,38 @@ before the reply arrives; Active and Requested show what really happened.
 Shown for AirPods Pro 3 on AirPods firmware 9B47 while **Optimized charging** is on, with dongle firmware 0.1.79 or newer.
 **Charge to full** asks the AirPods to charge past the optimized limit within the next four hours. Optimized charging stays
 on. The AirPods do not confirm the request, so watch the battery level.
+
+## Search
+
+Click the magnifier next to the `...` button, or press Ctrl+F, and type what you look for, such as `volume` or `battery`. The
+arrow keys choose a result, and Enter or a click goes there: sections open by themselves, and the row is marked for a moment. The search also finds what is in the
+`...` panel. A result that needs the experimental features leads to their switch.
+
+## Battery health
+
+Shown for AirPods Pro 3, right below the batteries. Reports can be read on AirPods firmware 9B47; on another one the section
+says so. Reading also needs dongle firmware 0.1.79 or newer. Open the section to see the
+charge level of each earbud and the case, and under **Health reports** what each of them last reported about its battery:
+
+| Row | Meaning |
+|---|---|
+| Charge cycles | How many full charges the battery has been through |
+| Reported capacity | Its own figure in mAh. It is not a share of what the battery had when new |
+| Recorded temperatures | The lowest, highest and average temperature |
+| Charging time | How long it has been charging in total |
+| Wireless charging | For the case, how much of that was on a wireless charger |
+| Latest report | When the app first read these values |
+
+A dash means that the AirPods have not reported the value yet.
+
+The app looks for a report by itself shortly after the AirPods connect, and every 15 minutes while nothing plays. **Read
+report** waits up to 15 seconds for a report. The AirPods decide when there is one, so often there is none; try again
+later. Each earbud and the case makes its own, so they fill in over time. The app keeps the last one of each, for each pair of
+AirPods.
+
+The dongle reads reports only with no audio stream open. If one is open, the app offers to disconnect the AirPods, connect
+them again, and read before audio starts. The AirPods hand out one report at a time and
+hold back the next until the last one is confirmed. The app confirms each report it reads to get the next. The AirPods then drop it, so whichever reads first gets it: this app, or LibrePods on a phone.
 
 ## Find nearby
 
@@ -497,7 +530,8 @@ Off by default. Shows the [experimental sections](#experimental-sections) for mo
 Click **Copy** to put the log on the clipboard. The bottom of the window says `Debug log copied`. Then paste it into a
 GitHub issue, along with what you did and what you expected.
 
-The log holds times, connection changes, sizes and result codes. It does not hold addresses or serial numbers. It lives in memory, so copy it before you quit. It starts empty
+The log holds times, connection changes, sizes and result codes, and for [Battery health](#battery-health) each step of a
+read: who answered, what was offered and which values it had. It does not hold addresses or serial numbers. It lives in memory, so copy it before you quit. It starts empty
 on each run.
 
 To also print the log to the terminal as it happens, start the app with `AIRPODS_GUI_DEBUG=1`:

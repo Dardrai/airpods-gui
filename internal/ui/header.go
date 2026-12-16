@@ -36,10 +36,12 @@ type pageHeader struct {
 	detail    *widget.Label
 	detailBox fyne.CanvasObject
 	overflow  *overflowButton
+	search    *overflowButton
 	columns   [3]*batteryColumn
 	shown     [3]reading
 	headphone bool
-	settling  bool // set by the window before update
+	settling  bool    // set by the window before update
+	held      [3]byte // likewise: the raw battery states
 	batteries *fyne.Container
 	// noDongle stands in for the batteries while there is no dongle: the tray's outline
 	// glyph, rather than AirPods and empty rings that look like something is loading.
@@ -50,16 +52,18 @@ type pageHeader struct {
 // noDongleArt is the size of the glyph that replaces the batteries.
 const noDongleArt = 96
 
-func newPageHeader(openOverflow func()) *pageHeader {
+func newPageHeader(openOverflow, openSearch func()) *pageHeader {
 	h := &pageHeader{}
 	h.name = newText(fallbackName, textTitle, true, theme.ColorNameForeground, fyne.TextAlignCenter)
 	h.status = newStatusDot("", colorDim)
 	h.detail = smallLabel("")
 	h.detail.Alignment = fyne.TextAlignCenter
 	h.overflow = newOverflowButton(openOverflow)
+	h.search = newOverflowButton(openSearch)
+	h.search.icon = iconSearch
 	h.detailBox = tight(h.detail)
 	h.detailBox.Hide()
-	top := container.NewStack(h.name, container.NewHBox(layout.NewSpacer(), h.overflow))
+	top := container.NewStack(h.name, container.NewHBox(layout.NewSpacer(), h.search, h.overflow))
 	h.columns = [3]*batteryColumn{
 		newBatteryColumn(artLeft, i18n.T("battery.left")), newBatteryColumn(artRight, i18n.T("battery.right")), newBatteryColumn(artCase, i18n.T("battery.case")),
 	}
@@ -147,7 +151,8 @@ func (h *pageHeader) update(st device.State, number string) {
 	showIf(h.noDongle, absent)
 	h.fitModel(number)
 	for i, component := range h.components(st) {
-		next := batteryReading(tray.ReadBattery(st, component))
+		battery := tray.ReadBattery(st, component)
+		next := batteryReading(battery).withHeld(battery, h.held[component])
 		next.artDim = !tray.ArtAvailable(st, component)
 		if next != h.shown[i] {
 			h.shown[i] = next
@@ -198,6 +203,10 @@ func (h *pageHeader) fitModel(number string) {
 	h.columns[0].label.SetText(i18n.T(key))
 }
 
+// ageShownMs is when a reading counts as old. The AirPods report on a change, not on a
+// schedule, so a level from under a minute ago is simply the level.
+const ageShownMs = 60_000
+
 // batteryReading applies the page's wording: a charging note, the age of an old reading,
 // and a dimmed column with a dash when there is no reading at all.
 func batteryReading(r tray.Reading) reading {
@@ -206,9 +215,9 @@ func batteryReading(r tray.Reading) reading {
 		return reading{level: -1, percent: dashText, dim: true}
 	case r.Charging:
 		return reading{level: r.Level, percent: fmt.Sprintf("%d%%", r.Level), note: i18n.T("page.charging")}
-	case !r.Current && r.HasAge:
+	case !r.Current && r.HasAge && r.AgeMs >= ageShownMs:
 		return reading{level: r.Level, percent: fmt.Sprintf("%d%%", r.Level), note: ageText(r.AgeMs), dim: true}
-	case !r.Current:
+	case !r.Current && !r.HasAge:
 		return reading{level: r.Level, percent: fmt.Sprintf("%d%%", r.Level), note: i18n.T("page.lastKnown"), dim: true}
 	}
 	return reading{level: r.Level, percent: fmt.Sprintf("%d%%", r.Level)}
@@ -217,10 +226,7 @@ func batteryReading(r tray.Reading) reading {
 // ageText rounds to minutes and hours, so an old reading doesn't redraw every second.
 func ageText(ms uint32) string {
 	minutes := ms / 60_000
-	switch {
-	case minutes < 1:
-		return i18n.T("page.ageNow")
-	case minutes < 60:
+	if minutes < 60 {
 		return fmt.Sprintf(i18n.T("page.ageMinutes"), minutes)
 	}
 	return fmt.Sprintf(i18n.T("page.ageHours"), minutes/60)

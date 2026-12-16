@@ -173,6 +173,7 @@ const (
 	iconCancellation
 	iconSpeaker
 	iconDots
+	iconSearch
 	iconStrengthLow
 	iconStrengthHigh
 )
@@ -206,6 +207,9 @@ func iconImage(kind, w, h int, tint color.Color) image.Image {
 		for _, x := range []float64{0.26, 0.5, 0.74} {
 			paintField(img, circleSDF(x, 0.5, 0.062), fill)
 		}
+	case iconSearch:
+		paintField(img, ringSDF(0.43, 0.43, 0.22, 0.06), fill)
+		paintField(img, capsuleSDF(0.60, 0.60, 0.78, 0.78, 0.036), fill)
 	case iconStrengthLow:
 		for i := range 8 {
 			angle := float64(i) * math.Pi / 4

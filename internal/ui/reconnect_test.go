@@ -7,6 +7,7 @@ import (
 	"github.com/Dardrai/airpods-gui/core/disconnect"
 	"github.com/Dardrai/airpods-gui/core/dongle"
 	"github.com/Dardrai/airpods-gui/core/dongle/sim"
+	"github.com/Dardrai/airpods-gui/internal/device"
 	"github.com/Dardrai/airpods-gui/internal/i18n"
 )
 
@@ -106,6 +107,24 @@ func TestAutomaticAsksFirstAndIsVerified(t *testing.T) {
 			t.Errorf("released hint %q", got)
 		}
 	})
+}
+
+// A dongle that comes back with the section open shows its policy again without a press.
+func TestThePolicyIsReadAgainWhenTheDongleReturns(t *testing.T) {
+	r := newRig(t, idleDemo())
+	r.shown()
+	openConnection(r)
+	p := r.w.device.policy
+	r.until(func() bool { return p.known != nil }, "known")
+	r.main(func() {
+		back := r.w.state
+		p.follow(device.State{})
+		if p.known != nil {
+			t.Error("kept the policy of a dongle that is gone")
+		}
+		p.follow(back)
+	})
+	r.until(func() bool { return p.known != nil && !p.busy && !p.statusBox.Visible() }, "known again")
 }
 
 func TestPolicyOutcomes(t *testing.T) {
